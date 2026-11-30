@@ -77,10 +77,13 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 	const el = document.createElement("button");
 	el.type = "button";
 	el.className = "pawpal";
-	el.innerHTML =
-		'<span class="pawpal-shadow"></span><span class="pawpal-lift"><span class="pawpal-fx"><span class="pawpal-flip"></span></span></span>';
-	const fxEl = el.querySelector<HTMLElement>(".pawpal-fx")!;
-	const flipEl = el.querySelector<HTMLElement>(".pawpal-flip")!;
+	const span = (className: string) => Object.assign(document.createElement("span"), { className });
+	const lift = span("pawpal-lift");
+	const fxEl = span("pawpal-fx");
+	const flipEl = span("pawpal-flip");
+	fxEl.append(flipEl);
+	lift.append(fxEl);
+	el.append(span("pawpal-shadow"), lift);
 	(options.parent ?? document.body).appendChild(el);
 
 	let w = 0;
