@@ -1,0 +1,47 @@
+@import "tailwindcss";
+@import "./styles/pawkit.css";
+
+@keyframes pawpal-hop {
+	0% {
+		transform: none;
+	}
+	35% {
+		transform: translateY(-9px) scale(0.96, 1.06);
+	}
+	70% {
+		transform: translateY(0) scale(1.06, 0.94);
+	}
+	100% {
+		transform: none;
+	}
+}
+@keyframes pawpal-zz {
+	0%,
+	100% {
+		opacity: 0;
+		transform: translate(0, 2px);
+	}
+	40%,
+	60% {
+		opacity: 1;
+		transform: translate(4px, -6px);
+	}
+}
+@keyframes pawpal-bark {
+	0% {
+		opacity: 0;
+		transform: translate(-50%, 4px) scale(0.8);
+	}
+	20% {
+		opacity: 1;
+		transform: translate(-50%, 0) scale(1);
+	}
+	75% {
+		opacity: 1;
+		transform: translate(-50%, 0);
+	}
+	100% {
+		opacity: 0;
+		transform: translate(-50%, -8px);
+	}
+}

@@ -1,0 +1,66 @@
+<div align="center">
+
+<img src="./.github/assets/og.png" alt="PawPal" />
+
+# PawPal
+
+**[pet.dogxi.me](https://pet.dogxi.me)** · 捏一只像素小宠物，让它住进你的网站。
+
+Make a tiny pixel pet that lives in the corner of your site.
+
+</div>
+
+它会眨眼，看你的鼠标，靠近就摇尾巴，没人理就睡着。点它会叫，可以拖到任何地方，位置会记住。
+
+It blinks, watches your cursor, wags when you come close and naps when you leave. Click to pet, drag to move; it remembers the spot.
+
+## 带回家 / Use it
+
+在 [pet.dogxi.me](https://pet.dogxi.me) 捏好以后，把这一行放进任何网页。不依赖任何框架，gzip 后约 6 KB。
+
+Make yours on the site, then paste one line into any page. No framework, ~6 KB gzipped.
+
+```html
+<script src="https://pet.dogxi.me/embed.js" data-pet="YOUR_CODE" defer></script>
+```
+
+| 属性 / Attribute | |
+| --- | --- |
+| `data-pet` | 宠物代码，网站上生成 / pet code from the site |
+| `data-lang` | `zh` \| `en`，默认叫声的语言 / language of the default bark |
+| `data-manual` | 不自动挂载，用 `window.PawPal.mount(config)` 手动挂 / don't auto-mount |
+
+也可以导出 PNG 头像、sprite sheet（6 个姿势）或 SVG。
+
+You can also export a PNG avatar, a 6-pose sprite sheet, or an SVG.
+
+用 React？[PawKit](https://ui.dogxi.me/docs/pixel-pup) 里有组件版。
+
+Using React? There's a component version in [PawKit](https://ui.dogxi.me/docs/pixel-pup).
+
+## 有什么 / What's inside
+
+- 小狗、小猫、小兔，每只 6 个姿势 / dog, cat, bunny with 6 poses each
+- 15 套毛色，或者自己调 5 个颜色 / 15 coats, or pick all 5 colors yourself
+- 派对帽、王冠、蝴蝶结、小花、墨镜 / party hat, crown, bow, flower, shades
+- 名字、叫声、大小、跟着鼠标 / name, bark, size, follow cursor
+- 分享链接：设定都在 URL 里 / share links: the whole pet lives in the URL
+
+## 开发 / Develop
+
+```bash
+bun install
+bun dev
+bun run build   # site → dist, embed → dist/embed.js
+```
+
+```
+src/engine/   零依赖的引擎：sprites、配饰、行为、分享码、embed
+              zero-dependency engine: sprites, accessories, behavior, share codes, embed
+src/site/     网站，用 PawKit 组件搭的 / the site, built with PawKit
+src/components/ui/   通过 shadcn 从 ui.dogxi.me 安装 / installed from ui.dogxi.me via shadcn
+```
+
+## License
+
+MIT

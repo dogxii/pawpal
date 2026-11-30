@@ -1,0 +1,276 @@
+/*
+ * PawKit design tokens.
+ * Import after `@import "tailwindcss";` — every component reads only these variables.
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+	color-scheme: light;
+	/* Surfaces — light, airy, layered by small steps of gray, not by borders */
+	--pk-bg: #f5f5f7;
+	--pk-surface: #ffffff;
+	--pk-fill: #ececef;
+	--pk-fill-hover: #e3e3e7;
+	--pk-raised: #ffffff;
+	--pk-stage: rgb(255 255 255 / 0.6);
+
+	/* Text */
+	--pk-fg: #111113;
+	--pk-fg-2: #6e6e73;
+	--pk-fg-3: #a1a1a6;
+	--pk-on-accent: #ffffff;
+
+	/* One accent. Everything else is gray. */
+	--pk-accent: #0a7cff;
+	--pk-accent-soft: color-mix(in oklab, var(--pk-accent) 14%, transparent);
+	--pk-success: #30c25a;
+	--pk-danger: #ff3b30;
+	--pk-warning: #ff9f0a;
+
+	/* Hairline: used for inset list separators only */
+	--pk-hairline: rgb(0 0 0 / 0.07);
+
+	/* Elevation */
+	--pk-shadow-card:
+		0 0 0 0.5px rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 20px -4px rgb(0 0 0 / 0.05);
+	--pk-shadow-float:
+		0 0 0 0.5px rgb(0 0 0 / 0.06), 0 2px 4px rgb(0 0 0 / 0.04), 0 14px 40px -8px rgb(0 0 0 / 0.14);
+	--pk-shadow-thumb:
+		0 0 0 0.5px rgb(0 0 0 / 0.04), 0 3px 8px rgb(0 0 0 / 0.15), 0 1px 1px rgb(0 0 0 / 0.08);
+
+	/* Shape */
+	--pk-radius: 12px;
+
+	/* Motion */
+	--pk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+	--pk-spring: linear(
+		0,
+		0.009,
+		0.035 2.1%,
+		0.141 4.4%,
+		0.723 12.9%,
+		0.938 16.7%,
+		1.017 19.4%,
+		1.067,
+		1.099 24.3%,
+		1.108 26%,
+		1.104 27.8%,
+		1.064 32.9%,
+		1.008 38.8%,
+		0.99 42.6%,
+		0.983 46.4%,
+		1.001 58.7%,
+		1
+	);
+	--pk-dur: 240ms;
+}
+
+.dark {
+	color-scheme: dark;
+	--pk-bg: #111111;
+	--pk-surface: #1a1a1a;
+	--pk-fill: #232323;
+	--pk-fill-hover: #2b2b2b;
+	--pk-raised: #333335;
+	--pk-stage: rgb(255 255 255 / 0.025);
+
+	--pk-fg: #eeeeee;
+	--pk-fg-2: #a3a3a3;
+	--pk-fg-3: #6b6b6b;
+
+	--pk-accent: #2b8fff;
+	--pk-hairline: rgb(255 255 255 / 0.07);
+
+	--pk-shadow-card: 0 0 0 0.5px rgb(255 255 255 / 0.06), 0 1px 2px rgb(0 0 0 / 0.3);
+	--pk-shadow-float: 0 0 0 0.5px rgb(255 255 255 / 0.08), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+	--pk-shadow-thumb: 0 0 0 0.5px rgb(0 0 0 / 0.2), 0 3px 8px rgb(0 0 0 / 0.4);
+}
+
+@theme inline {
+	--color-bg: var(--pk-bg);
+	--color-surface: var(--pk-surface);
+	--color-fill: var(--pk-fill);
+	--color-fill-hover: var(--pk-fill-hover);
+	--color-raised: var(--pk-raised);
+	--color-stage: var(--pk-stage);
+	--color-fg: var(--pk-fg);
+	--color-fg-2: var(--pk-fg-2);
+	--color-fg-3: var(--pk-fg-3);
+	--color-on-accent: var(--pk-on-accent);
+	--color-accent: var(--pk-accent);
+	--color-accent-soft: var(--pk-accent-soft);
+	--color-success: var(--pk-success);
+	--color-danger: var(--pk-danger);
+	--color-warning: var(--pk-warning);
+	--color-hairline: var(--pk-hairline);
+
+	--shadow-card: var(--pk-shadow-card);
+	--shadow-float: var(--pk-shadow-float);
+	--shadow-thumb: var(--pk-shadow-thumb);
+
+	--radius-sm: calc(var(--pk-radius) * 0.5);
+	--radius-md: calc(var(--pk-radius) * 0.75);
+	--radius-lg: var(--pk-radius);
+	--radius-xl: calc(var(--pk-radius) * 1.5);
+	--radius-2xl: calc(var(--pk-radius) * 2);
+
+	--ease-pk: var(--pk-ease);
+	--ease-spring: var(--pk-spring);
+
+	--font-sans:
+		"InterVariable", "Inter", -apple-system, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei",
+		sans-serif;
+	--font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
+
+	--animate-pk-in: pk-in 180ms var(--pk-ease);
+	--animate-pk-out: pk-out 120ms ease-in forwards;
+	--animate-pk-spin: spin 700ms linear infinite;
+}
+
+@keyframes pk-in {
+	from {
+		opacity: 0;
+		transform: scale(0.96) translateY(2px);
+	}
+}
+@keyframes pk-out {
+	to {
+		opacity: 0;
+		transform: scale(0.97);
+	}
+}
+
+@layer base {
+	body {
+		background: var(--pk-bg);
+		color: var(--pk-fg);
+		font-family: var(--font-sans);
+		font-feature-settings: "cv11", "ss01";
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+	}
+	* {
+		scrollbar-width: thin;
+		scrollbar-color: color-mix(in srgb, var(--pk-fg) 18%, transparent) transparent;
+	}
+	::selection {
+		background: var(--pk-accent-soft);
+	}
+	:focus-visible {
+		outline: 2px solid var(--pk-accent);
+		outline-offset: 2px;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			transition-duration: 1ms !important;
+			animation-duration: 1ms !important;
+		}
+	}
+}
+
+@keyframes pk-roll {
+	from {
+		opacity: 0;
+		transform: translateY(var(--pk-roll-from, 60%));
+		filter: blur(2px);
+	}
+}
+
+@keyframes pk-toast-in {
+	from {
+		opacity: 0;
+		transform: translateY(24px) scale(0.96);
+	}
+}
+
+@keyframes pk-zz {
+	0% {
+		opacity: 0;
+		transform: translate(0, 4px);
+	}
+	40% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: translate(6px, -8px);
+	}
+}
+@keyframes pk-bark {
+	0% {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+	20% {
+		opacity: 1;
+		transform: scale(1.05);
+	}
+	70% {
+		opacity: 1;
+		transform: scale(1);
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(-6px);
+	}
+}
+
+@keyframes pk-hop {
+	40% {
+		transform: translateY(-7px) scale(1.04, 0.98);
+	}
+	75% {
+		transform: translateY(0) scale(1.06, 0.92);
+	}
+}
+@keyframes pk-land {
+	35% {
+		transform: scale(1.1, 0.86);
+	}
+}
+
+@keyframes pk-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes pk-fade-out {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes pk-pop-in {
+	from {
+		opacity: 0;
+		scale: 0.94;
+	}
+}
+@keyframes pk-pop-out {
+	to {
+		opacity: 0;
+		scale: 0.97;
+	}
+}
+@keyframes pk-sheet-right-in {
+	from {
+		transform: translateX(calc(100% + 16px));
+	}
+}
+@keyframes pk-sheet-right-out {
+	to {
+		transform: translateX(calc(100% + 16px));
+	}
+}
+@keyframes pk-sheet-up-in {
+	from {
+		transform: translateY(100%);
+	}
+}
+@keyframes pk-sheet-up-out {
+	to {
+		transform: translateY(100%);
+	}
+}
