@@ -1,9 +1,8 @@
+import { Button, cn } from "@pawkit/ui";
 import { Dices } from "lucide-react";
 import * as React from "react";
-import { Button } from "@/components/ui/button";
 import { ACCESSORIES, DEFAULT_BARK, type PetConfig, PRESETS } from "@/engine/model";
 import { type Pose, SPECIES } from "@/engine/sprites";
-import { cn } from "@/lib/utils";
 import { getConfig, patchConfig, useConfig } from "./config";
 import { useLang, useT } from "./i18n";
 import { Sprite } from "./sprite";

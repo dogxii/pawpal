@@ -76,8 +76,8 @@ const dict = {
 	sheet: ["Sprite sheet", "Sprite sheet"],
 	svg: ["复制 SVG", "Copy SVG"],
 	reactHint: [
-		"用 React？PawKit 里有一只组件版的小狗，代码直接复制进你的项目。",
-		"Using React? PawKit ships a component version you can copy into your project.",
+		"用 React？PawKit 里有组件版的小狗和小猫。",
+		"Using React? PawKit ships a component version of the dog and cat.",
 	],
 	footer: ["用 PawKit 做的", "Built with PawKit"],
 	lang: ["English", "中文"],

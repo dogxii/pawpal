@@ -1,6 +1,13 @@
-import { Input } from "@/components/ui/input";
-import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Tuner, TunerColor, TunerNumber, TunerSection, TunerToggle } from "@/components/ui/tuner";
+import {
+	cn,
+	Input,
+	SegmentedControl,
+	Tuner,
+	TunerColor,
+	TunerNumber,
+	TunerSection,
+	TunerToggle,
+} from "@pawkit/ui";
 import {
 	ACCESSORIES,
 	DEFAULT_BARK,
@@ -10,7 +17,6 @@ import {
 	PRESETS,
 } from "@/engine/model";
 import type { Species } from "@/engine/sprites";
-import { cn } from "@/lib/utils";
 import { patchConfig, setConfig, useConfig } from "./config";
 import { useLang, useT } from "./i18n";
 import { Sprite } from "./sprite";

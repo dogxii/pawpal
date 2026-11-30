@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "./styles/pawkit.css";
+@import "@pawkit/ui/styles.css";
 
 @keyframes pawpal-hop {
 	0% {

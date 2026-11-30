@@ -1,7 +1,6 @@
+import { Button, Toaster } from "@pawkit/ui";
 import { Languages, Moon, Sun } from "lucide-react";
 import * as React from "react";
-import { Button } from "@/components/ui/button";
-import { Toaster } from "@/components/ui/toast";
 import { DEFAULT_CONFIG } from "@/engine/model";
 import { mountPet, type PetHandle } from "@/engine/pet";
 import { getConfig, setConfig, useConfig, useShared } from "./config";

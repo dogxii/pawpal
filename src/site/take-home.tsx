@@ -1,11 +1,8 @@
+import { Button, cn, Tabs, TabsContent, TabsList, TabsTrigger, toast } from "@pawkit/ui";
 import { ArrowUpRight, Check, Copy, Download, Grid3x3, Link2 } from "lucide-react";
 import * as React from "react";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { toast } from "@/components/ui/toast";
 import { encodeConfig } from "@/engine/model";
 import { POSES } from "@/engine/sprites";
-import { cn } from "@/lib/utils";
 import { shareUrl, useConfig } from "./config";
 import { exportAvatar, exportSheet, svgString } from "./export";
 import { useT } from "./i18n";
@@ -120,7 +117,7 @@ export function TakeHome() {
 				</TabsContent>
 
 				<TabsContent value="react" className="w-full space-y-3">
-					<Code>npx shadcn@latest add https://ui.dogxi.me/r/pixel-pup.json</Code>
+					<Code>{`npm i @pawkit/ui\n\nimport { PixelPup } from "@pawkit/ui";\n<PixelPup species="cat" palette="midnight" />`}</Code>
 					<p className="text-center text-[13px] text-fg-3">
 						{t("reactHint")}{" "}
 						<a

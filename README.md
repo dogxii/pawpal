@@ -57,8 +57,7 @@ bun run build   # site → dist, embed → dist/embed.js
 ```
 src/engine/   零依赖的引擎：sprites、配饰、行为、分享码、embed
               zero-dependency engine: sprites, accessories, behavior, share codes, embed
-src/site/     网站，用 PawKit 组件搭的 / the site, built with PawKit
-src/components/ui/   通过 shadcn 从 ui.dogxi.me 安装 / installed from ui.dogxi.me via shadcn
+src/site/     网站，用 PawKit（npm 包 @pawkit/ui）搭的 / the site, built with @pawkit/ui
 ```
 
 ## License
