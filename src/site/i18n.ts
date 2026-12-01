@@ -27,8 +27,8 @@ export const useLang = () => useStore(lang);
 const dict = {
 	title: ["捏一只像素小宠物", "Make a tiny pixel pet"],
 	lede: [
-		"它会住在你网站的角落：眨眼，看你的鼠标，靠近就摇尾巴，没人理就睡着。",
-		"It lives in the corner of your site. It blinks, watches your cursor, wags when you come close and naps when you leave.",
+		"它会住在你网站的角落：眨眼，看你的鼠标，靠近就摇尾巴。摸摸它会眯眼，甩出去会晕，然后自己走回来。",
+		"It lives in the corner of your site. It blinks, watches your cursor and wags when you come close. Stroke it and it squints; throw it and it gets dizzy, then trots back.",
 	],
 	namePlaceholder: ["给它起个名字", "Name it"],
 	stageHint: ["摸摸它", "Pet it"],

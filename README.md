@@ -10,9 +10,9 @@ Make a tiny pixel pet that lives in the corner of your site.
 
 </div>
 
-它会眨眼，看你的鼠标，靠近就摇尾巴，没人理就睡着。点它会叫，可以拖到任何地方，位置会记住。
+它会眨眼，看你的鼠标，靠近就摇尾巴，没人理就睡着。点它会叫；鼠标在它身上来回摸摸，它会眯眼冒爱心，摸久了翻肚皮。可以拖到任何地方，位置会记住；用力一甩，它会飞出去、撞墙弹回、晕一下，再自己走回你的鼠标旁边。
 
-It blinks, watches your cursor, wags when you come close and naps when you leave. Click to pet, drag to move; it remembers the spot.
+It blinks, watches your cursor, wags when you come close and naps when you leave. Click to pet; stroke it (move the cursor back and forth) and it squints with little hearts, then rolls over for a belly rub. Drag to move; it remembers the spot. Throw it and it flies, bounces off the edges, gets dizzy, then trots back to your cursor.
 
 ## 带回家 / Use it
 
