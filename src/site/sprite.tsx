@@ -1,4 +1,4 @@
-import { type PetConfig, spritePaths } from "@/engine/model";
+import { type Look, spritePaths } from "@/engine/model";
 import type { Pose } from "@/engine/sprites";
 
 export function Sprite({
@@ -8,7 +8,7 @@ export function Sprite({
 	blink = false,
 	className,
 }: {
-	config: Pick<PetConfig, "species" | "palette" | "accessory">;
+	config: Look;
 	pose?: Pose;
 	scale?: number;
 	blink?: boolean;

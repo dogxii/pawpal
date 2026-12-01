@@ -1,7 +1,18 @@
+import { type CustomSprite, decodeCustom, encodeCustom } from "@/engine/custom";
 import { DEFAULT_CONFIG, decodeConfig, encodeConfig, type PetConfig } from "@/engine/model";
 import { createStore, useStore } from "./store";
 
 const KEY = "pawpal-config";
+const DRAFT = "pawpal-custom";
+
+/** The last custom pet drawn here, so switching to a dog and back loses nothing. */
+export function lastCustom(): CustomSprite | null {
+	try {
+		return decodeCustom(localStorage.getItem(DRAFT));
+	} catch {
+		return null;
+	}
+}
 
 function load(): { config: PetConfig; shared: boolean } {
 	const fromUrl = decodeConfig(new URLSearchParams(location.search).get("p"));
@@ -23,6 +34,7 @@ function persist(c: PetConfig) {
 	const code = encodeConfig(c);
 	try {
 		localStorage.setItem(KEY, code);
+		if (c.custom) localStorage.setItem(DRAFT, encodeCustom(c.custom));
 	} catch {}
 	clearTimeout(urlTimer);
 	urlTimer = window.setTimeout(() => {

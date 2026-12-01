@@ -14,11 +14,19 @@ Make a tiny pixel pet that lives in the corner of your site.
 
 It blinks, watches your cursor, wags when you come close and naps when you leave. Click to pet; stroke it (move the cursor back and forth) and it squints with little hearts, then rolls over for a belly rub. Drag to move; it remembers the spot. Throw it and it flies, bounces off the edges, gets dizzy, then trots back to your cursor.
 
+## 任何角色 / Any character
+
+不只是小狗小猫小兔。选「自定义」，在像素编辑器里画（可以从模板开始），或者点「让 AI 画一只」：描述它，把提示词发给你常用的 AI，再把回答贴回来。最多 20×20 像素、8 种颜色，只有「坐」是必须的，其他姿势会自动推导。标出眼睛的颜色，它就会眨眼、被摸时眯眼。画好的像素也存进分享码里，网址依然是它的家。
+
+Not just dogs, cats and bunnies. Pick "Custom" and draw it in the pixel editor (start from a template), or "Let AI draw it": describe it, send the prompt to your own AI, paste the answer back. Up to 20×20 pixels and 8 colors; only "sit" is required, the other poses are derived. Mark the eye color and it blinks and squints like the others. The pixels live in the share code, so the URL is still its home.
+
+格式说明（也给 agent 看）/ Format spec, also for agents: [pet-format.md](./public/pet-format.md)
+
 ## 带回家 / Use it
 
-在 [pet.dogxi.me](https://pet.dogxi.me) 捏好以后，把这一行放进任何网页。不依赖任何框架，gzip 后约 6 KB。
+在 [pet.dogxi.me](https://pet.dogxi.me) 捏好以后，把这一行放进任何网页。不依赖任何框架，gzip 后约 9 KB。
 
-Make yours on the site, then paste one line into any page. No framework, ~6 KB gzipped.
+Make yours on the site, then paste one line into any page. No framework, ~9 KB gzipped.
 
 ```html
 <script src="https://pet.dogxi.me/embed.js" data-pet="YOUR_CODE" defer></script>

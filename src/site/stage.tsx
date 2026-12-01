@@ -1,7 +1,7 @@
 import { Button, cn } from "@pawkit/ui";
 import { Dices } from "lucide-react";
 import * as React from "react";
-import { ACCESSORIES, DEFAULT_BARK, type PetConfig, PRESETS } from "@/engine/model";
+import { ACCESSORIES, defaultBark, type PetConfig, PRESETS } from "@/engine/model";
 import { type Pose, SPECIES } from "@/engine/sprites";
 import { getConfig, patchConfig, useConfig } from "./config";
 import { useLang, useT } from "./i18n";
@@ -19,6 +19,7 @@ export function shuffle() {
 			species,
 			palette: pick(Object.values(PRESETS[species])),
 			accessory: Math.random() < 0.7 ? pick(ACCESSORIES.slice(1)) : "none",
+			custom: null,
 		};
 	} while (
 		next.species === c.species &&
@@ -85,7 +86,7 @@ export function Stage() {
 		setMood("alert");
 		nap();
 		setFx(Date.now());
-		setBubble({ id: Date.now(), text: config.bark || DEFAULT_BARK[config.species][lang] });
+		setBubble({ id: Date.now(), text: config.bark || defaultBark(config, lang) });
 	};
 
 	return (

@@ -1,5 +1,5 @@
-import { DEFAULT_BARK, type Face, type PetConfig, spritePaths } from "./model";
-import { type Pose, SPRITES } from "./sprites";
+import { defaultBark, type Face, type PetConfig, spritePaths, spriteRows } from "./model";
+import type { Pose } from "./sprites";
 
 /*
  * A quiet pixel pet with no dependencies. It rests in a corner, blinks, looks toward
@@ -172,7 +172,7 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 		w = r.width * cfg.size;
 		h = r.height * cfg.size;
 		// Lying on its back is the sleep sprite upside down: push it back down to the floor.
-		const rows = SPRITES[cfg.species].sleep;
+		const rows = spriteRows(cfg, "sleep");
 		const empty = rows.findIndex((row) => /[^.]/.test(row));
 		el.style.setProperty("--pawpal-roll", `${(Math.max(0, empty) + r.top) * cfg.size}px`);
 	};
@@ -249,7 +249,13 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 			s.innerHTML = STAR + STAR;
 			el.appendChild(s);
 		} else if (!dizzy) stars?.remove();
-		const kind = cfg.species === "cat" ? "cat" : cfg.species === "bunny" ? "bunny" : "pup";
+		const kind = cfg.custom
+			? "pet"
+			: cfg.species === "cat"
+				? "cat"
+				: cfg.species === "bunny"
+					? "bunny"
+					: "pup";
 		el.setAttribute("aria-label", cfg.name ? `${cfg.name}, pixel ${kind}` : `Pixel ${kind}`);
 	};
 
@@ -354,7 +360,7 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 		fxEl.setAttribute("data-fx", name);
 	};
 
-	const bark = () => cfg.bark || DEFAULT_BARK[cfg.species][lang];
+	const bark = () => cfg.bark || defaultBark(cfg, lang);
 
 	const pet = () => {
 		if (busy()) return;

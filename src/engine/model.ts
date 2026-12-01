@@ -1,4 +1,7 @@
+import { type CustomSprite, customCells, customRows, decodeCustom, encodeCustom } from "./custom";
 import { POSES, type Pose, SPRITES, type Species } from "./sprites";
+
+export type { CustomSprite } from "./custom";
 
 export interface Palette {
 	body: string;
@@ -20,7 +23,12 @@ export interface PetConfig {
 	follow: boolean;
 	/** Pixel scale. 3 → 48px wide. */
 	size: number;
+	/** Any character, drawn by hand or by an AI. Replaces species/palette/accessory when set. */
+	custom?: CustomSprite | null;
 }
+
+/** What it takes to draw a pet. */
+export type Look = Pick<PetConfig, "species" | "palette" | "accessory" | "custom">;
 
 export const PRESETS: Record<Species, Record<string, Palette>> = {
 	dog: {
@@ -58,6 +66,11 @@ export const DEFAULT_BARK: Record<Species, { zh: string; en: string }> = {
 	bunny: { zh: "噗噗", en: "Boop" },
 };
 
+/** What it says when you poke it and it has no line of its own. */
+export function defaultBark(c: Pick<PetConfig, "species" | "custom">, lang: "zh" | "en"): string {
+	return c.custom ? (lang === "zh" ? "嗨~" : "Hi!") : DEFAULT_BARK[c.species][lang];
+}
+
 export const DEFAULT_CONFIG: PetConfig = {
 	species: "dog",
 	palette: PRESETS.dog.shiba,
@@ -66,6 +79,7 @@ export const DEFAULT_CONFIG: PetConfig = {
 	bark: "",
 	follow: false,
 	size: 3,
+	custom: null,
 };
 
 /* ---------- accessories ---------- */
@@ -174,7 +188,8 @@ export const GRID_W = 16;
 export const GRID_H = 11;
 
 /** How many rows of headroom a config needs above the sprite (for hats). Same for every pose. */
-export function headroom(c: Pick<PetConfig, "species" | "accessory">): number {
+export function headroom(c: Pick<PetConfig, "species" | "accessory" | "custom">): number {
+	if (c.custom) return 0;
 	let min = 0;
 	for (const pose of POSES) {
 		for (const [, y] of accessoryCells(c.accessory, c.species, pose)) min = Math.min(min, y);
@@ -194,12 +209,11 @@ export type Face = boolean | "happy";
 
 const BLUSH = "#ff8fa3";
 
-/** One path per color: no seams between pixels when scaled or rotated. */
-export function spritePaths(
-	c: Pick<PetConfig, "species" | "palette" | "accessory">,
-	pose: Pose,
-	face: Face = false,
-): Paths {
+export function spritePaths(c: Look, pose: Pose, face: Face = false): Paths {
+	if (c.custom) {
+		const r = customCells(c.custom, pose, face, BLUSH);
+		return { width: r.w, height: r.h, top: 0, paths: toPaths(r.cells) };
+	}
 	const blink = face === true;
 	const p = c.palette;
 	const colors: Record<string, string> = {
@@ -211,9 +225,6 @@ export function spritePaths(
 		n: p.nose,
 		c: c.species === "bunny" ? p.body : p.ear,
 	};
-	const byColor = new Map<string, string>();
-	const put = (x: number, y: number, fill: string) =>
-		byColor.set(fill, `${byColor.get(fill) ?? ""}M${x} ${y}h1v1h-1z`);
 	const cells = new Map<string, string>();
 	SPRITES[c.species][pose].forEach((row, y) => {
 		[...row].forEach((ch, x) => {
@@ -236,21 +247,32 @@ export function spritePaths(
 		if (x < 0 || x >= GRID_W) continue;
 		cells.set(`${x},${y}`, ACCENT[ch]);
 	}
-	for (const [k, fill] of cells) {
-		const [x, y] = k.split(",").map(Number);
-		put(x, y, fill);
-	}
 	const top = headroom(c);
 	return {
 		width: GRID_W,
 		height: GRID_H + top,
 		top,
-		paths: [...byColor].map(([fill, d]) => ({ fill, d })),
+		paths: toPaths(
+			[...cells].map(([k, fill]) => [...(k.split(",").map(Number) as [number, number]), fill]),
+		),
 	};
 }
 
+/** One path per color: no seams between pixels when scaled or rotated. */
+function toPaths(cells: [number, number, string][]): Paths["paths"] {
+	const byColor = new Map<string, string>();
+	for (const [x, y, fill] of cells)
+		byColor.set(fill, `${byColor.get(fill) ?? ""}M${x} ${y}h1v1h-1z`);
+	return [...byColor].map(([fill, d]) => ({ fill, d }));
+}
+
+/** The sprite's rows for a pose, "." for empty. */
+export function spriteRows(c: Look, pose: Pose): readonly string[] {
+	return c.custom ? customRows(c.custom, pose) : SPRITES[c.species][pose];
+}
+
 export function spriteSVG(
-	c: Pick<PetConfig, "species" | "palette" | "accessory">,
+	c: Look,
 	pose: Pose,
 	opts: { scale?: number; blink?: boolean } = {},
 ): string {
@@ -275,6 +297,7 @@ export function encodeConfig(c: PetConfig): string {
 		c.follow ? 1 : 0,
 		c.name,
 		c.bark,
+		...(c.custom ? [encodeCustom(c.custom)] : []),
 	];
 	const bytes = new TextEncoder().encode(JSON.stringify(arr));
 	let bin = "";
@@ -292,7 +315,7 @@ export function decodeConfig(code: string | null | undefined): PetConfig | null 
 		const arr = JSON.parse(
 			new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0))),
 		);
-		const [s, hex, acc, size, follow, name, bark] = arr;
+		const [s, hex, acc, size, follow, name, bark, custom] = arr;
 		const species = SPECIES_LIST[s] ?? "dog";
 		const h = (i: number) => `#${String(hex).slice(i * 6, i * 6 + 6)}`;
 		const palette = { body: h(0), belly: h(1), ear: h(2), eye: h(3), nose: h(4) };
@@ -305,6 +328,7 @@ export function decodeConfig(code: string | null | undefined): PetConfig | null 
 			follow: follow === 1,
 			name: String(name ?? "").slice(0, 24),
 			bark: String(bark ?? "").slice(0, 24),
+			custom: decodeCustom(custom),
 		};
 	} catch {
 		return null;

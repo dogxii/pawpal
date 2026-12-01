@@ -38,7 +38,7 @@ const fileName = (c: PetConfig, suffix: string) =>
 /** A square 512px avatar, pet centered and sitting. */
 export function exportAvatar(c: PetConfig) {
 	const r = spritePaths(c, "sit");
-	const cells = 20;
+	const cells = Math.max(20, r.width + 4, r.height + 4);
 	const s = 512 / cells;
 	const canvas = Object.assign(document.createElement("canvas"), { width: 512, height: 512 });
 	const ctx = canvas.getContext("2d");
