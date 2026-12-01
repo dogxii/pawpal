@@ -46,6 +46,18 @@ You can also export a PNG avatar, a 6-pose sprite sheet, or an SVG.
 
 Using React? There's a component version in [PawKit](https://ui.dogxi.me/docs/pixel-pup).
 
+### README 徽章 / README badge
+
+它也能住进 README，在里面眨眼、摇尾巴。网站「分享」里一键复制。
+
+It can live in a README too, blinking and wagging. Copy it from Share on the site.
+
+```md
+[![PawPal](https://pet.dogxi.me/pet.svg?p=YOUR_CODE)](https://pet.dogxi.me/?p=YOUR_CODE)
+```
+
+`scale` 调大小（默认 4）/ `&scale=6` for a bigger one. 分享链接发到聊天和社交平台时，预览卡片就是这只宠物。Shared links unfurl as a card of that pet.
+
 ## 有什么 / What's inside
 
 - 小狗、小猫、小兔，每只 6 个姿势 / dog, cat, bunny with 6 poses each

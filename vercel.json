@@ -4,6 +4,10 @@
 	"installCommand": "bun install",
 	"buildCommand": "bun run build",
 	"outputDirectory": "dist",
+	"rewrites": [
+		{ "source": "/pet.svg", "destination": "/api/pet" },
+		{ "source": "/og", "destination": "/api/og" }
+	],
 	"headers": [
 		{
 			"source": "/embed.js",
