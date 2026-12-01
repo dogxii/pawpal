@@ -19,9 +19,10 @@ import {
 } from "@/engine/model";
 import type { Species } from "@/engine/sprites";
 import { AiDraw } from "./ai-draw";
-import { lastCustom, patchConfig, setConfig, useConfig } from "./config";
+import { patchConfig, resumeCustom, setConfig, useConfig } from "./config";
 import { Editor } from "./editor";
 import { useLang, useT } from "./i18n";
+import { Shelf } from "./shelf";
 import { Sprite } from "./sprite";
 
 const tile =
@@ -56,10 +57,7 @@ export function Maker() {
 				value={c.custom ? "custom" : c.species}
 				onValueChange={(v: Species | "custom") =>
 					v === "custom"
-						? patchConfig({
-								custom: lastCustom() ?? customFrom(c.species, c.palette),
-								accessory: "none",
-							})
+						? resumeCustom(() => customFrom(c.species, c.palette))
 						: patchConfig({ species: v, palette: Object.values(PRESETS[v])[0], custom: null })
 				}
 				options={[
@@ -71,9 +69,8 @@ export function Maker() {
 			/>
 			{c.custom ? (
 				<>
-					<div className="pt-1.5">
-						<AiDraw />
-					</div>
+					<Shelf />
+					<AiDraw />
 					<TunerSection title={t("pixels")}>
 						<Editor cs={c.custom} />
 					</TunerSection>

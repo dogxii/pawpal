@@ -10,7 +10,7 @@ import {
 } from "@/engine/custom";
 import { PRESETS } from "@/engine/model";
 import { type Pose, SPECIES } from "@/engine/sprites";
-import { getConfig, patchConfig } from "./config";
+import { getConfig, patchConfig, useSlot } from "./config";
 import { useT } from "./i18n";
 
 const LETTERS = "abcdefgh";
@@ -59,6 +59,20 @@ export function Editor({ cs }: { cs: CustomSprite }) {
 	const [canUndo, setCanUndo] = React.useState(false);
 	const stroke = React.useRef<{ last: [number, number]; ch: string } | null>(null);
 	const pickers = React.useRef<(HTMLInputElement | null)[]>([]);
+
+	// Switching to another saved pet: its own history, a color it has.
+	const slot = useSlot();
+	const lastSlot = React.useRef(slot);
+	React.useEffect(() => {
+		if (lastSlot.current && lastSlot.current !== slot) {
+			history.current = [];
+			setCanUndo(false);
+		}
+		lastSlot.current = slot;
+	}, [slot]);
+	React.useEffect(() => {
+		if (ink >= cs.palette.length) setInk(0);
+	}, [ink, cs.palette.length]);
 
 	const rows = customRows(cs, pose);
 	const w = rows[0].length;

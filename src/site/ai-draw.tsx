@@ -12,7 +12,7 @@ import {
 import { Copy, WandSparkles } from "lucide-react";
 import * as React from "react";
 import { parseCustom } from "@/engine/custom";
-import { patchConfig } from "./config";
+import { addCustom } from "./config";
 import { useT } from "./i18n";
 import { aiPrompt } from "./prompt";
 import { Sprite } from "./sprite";
@@ -108,7 +108,7 @@ export function AiDraw() {
 						disabled={!parsed}
 						onClick={() => {
 							if (!parsed) return;
-							patchConfig({ custom: parsed, accessory: "none" });
+							addCustom(parsed);
 							setOpen(false);
 							setAnswer("");
 						}}
