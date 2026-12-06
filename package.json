@@ -8,7 +8,8 @@
 		"build": "tsc -b && vite build && vite build --config vite.embed.config.ts",
 		"preview": "vite preview",
 		"check": "biome check .",
-		"lint": "biome check --write ."
+		"lint": "biome check --write .",
+		"test": "bun test"
 	},
 	"dependencies": {
 		"@pawkit/ui": "^0.2.0",
