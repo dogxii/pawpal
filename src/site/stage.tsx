@@ -42,8 +42,16 @@ export function Stage() {
 	const [flip, setFlip] = React.useState(false);
 	const [fx, setFx] = React.useState(0);
 	const [bubble, setBubble] = React.useState<{ id: number; text: string } | null>(null);
+	const [hearts, setHearts] = React.useState<{ id: number; left: string }[]>([]);
 	const petRef = React.useRef<HTMLButtonElement>(null);
 	const sleepTimer = React.useRef(0);
+	const strokeRef = React.useRef({
+		dir: 0,
+		travel: 0,
+		flips: [] as number[],
+		lastHeart: 0,
+		lastX: 0,
+	});
 
 	const nap = React.useCallback(() => {
 		clearTimeout(sleepTimer.current);
@@ -95,6 +103,29 @@ export function Stage() {
 		setBubble({ id: Date.now(), text: config.bark || defaultBark(config, lang) });
 	};
 
+	const onStroke = (e: React.PointerEvent) => {
+		if (e.pointerType !== "mouse" || e.buttons) return;
+		const s = strokeRef.current;
+		const now = performance.now();
+		const dx = e.clientX - s.lastX;
+		s.lastX = e.clientX;
+		if (!dx) return;
+		const dir = Math.sign(dx);
+		if (dir === s.dir) {
+			s.travel += Math.abs(dx);
+			return;
+		}
+		if (s.travel > 8) s.flips.push(now);
+		s.dir = dir;
+		s.travel = Math.abs(dx);
+		s.flips = s.flips.filter((t) => now - t < 1200);
+		if (s.flips.length < 2 || now - s.lastHeart < 950) return;
+		s.lastHeart = now;
+		const id = now;
+		const left = `${flip ? 16 : 68 + Math.random() * 14}%`;
+		setHearts((prev) => [...prev.slice(-3), { id, left }]);
+	};
+
 	return (
 		<div
 			className="relative flex min-h-[380px] flex-col items-center justify-center rounded-[28px] bg-stage px-6 pt-14 pb-8 sm:min-h-[440px]"
@@ -127,6 +158,7 @@ export function Stage() {
 					type="button"
 					aria-label={t("stageHint")}
 					onClick={pet}
+					onPointerMove={onStroke}
 					className="relative block cursor-pointer rounded-lg outline-offset-8"
 				>
 					<span
@@ -154,6 +186,21 @@ export function Stage() {
 						z
 					</span>
 				)}
+				{hearts.map((h) => (
+					<svg
+						key={h.id}
+						width={15}
+						height={12}
+						viewBox="0 0 5 4"
+						shapeRendering="crispEdges"
+						aria-hidden
+						style={{ left: h.left }}
+						onAnimationEnd={() => setHearts((prev) => prev.filter((x) => x.id !== h.id))}
+						className="pointer-events-none absolute bottom-[72%] animate-[pawpal-heart_1.1s_cubic-bezier(.2,.8,.2,1)_forwards] opacity-0 motion-reduce:hidden"
+					>
+						<path fill="#ff5d7a" d="M0 0h2v1H0zM3 0h2v1H3zM0 1h5v1H0zM1 2h3v1H1zM2 3h1v1H2z" />
+					</svg>
+				))}
 				{bubble && (
 					<span
 						key={bubble.id}

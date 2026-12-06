@@ -18,7 +18,7 @@ function CornerPet() {
 	const lang = useLang();
 	const handle = React.useRef<PetHandle | null>(null);
 	React.useEffect(() => {
-		handle.current = mountPet(getConfig(), { lang: getLang() });
+		handle.current = mountPet(getConfig(), { lang: getLang(), menu: false });
 		return () => handle.current?.destroy();
 	}, []);
 	React.useEffect(() => {

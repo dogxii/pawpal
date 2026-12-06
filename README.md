@@ -13,7 +13,7 @@ Tiny pixel pets for the corner of your site.
 ## 功能 / Features
 
 - 内置小狗、小猫、小兔（各 6 套姿势）、15 套配色、5 种配饰，颜色可全自定义
-- 可点击、来回摸摸（眯眼/冒爱心/翻肚皮）、拖拽记位置、甩飞弹跳再走回来，闲置会打盹
+- 可点击、来回摸摸（冒爱心/翻肚皮）、拖拽记位置、甩飞弹跳再走回来，闲置会打盹
 - 支持自定义像素角色（最大 20×20、8 色），内置像素画板，也支持把提示词发给任意 AI 后贴回 JSON
 - 零框架嵌入脚本（gzip ~9 KB）、动态 SVG README 徽章、PNG 头像 / Sprite Sheet / SVG 导出、带独立预览图的分享链接
 
@@ -32,7 +32,9 @@ Built-in dog, cat, and bunny (6 poses each), 15 palettes, 5 accessories, plus a 
 | 属性 / Attribute | 说明 / Description |
 | --- | --- |
 | `data-pet` | 网站生成的宠物代码 / pet code from the site |
-| `data-lang` | `zh` \| `en`，默认叫声语言 / default bark language |
+| `data-lang` | `zh` \| `en`，默认叫声和右键菜单语言 / default bark & menu language |
+| `data-side` | `right`（默认）\| `left`，初始角落 / starting corner |
+| `data-hide-mobile` | 手机端（≤640px）自动隐藏 / hide on mobile screens |
 | `data-manual` | 不自动挂载，改用 `window.PawPal.mount(config)` 手动控制 / disable auto-mount |
 
 React 项目可用 [PawKit](https://ui.dogxi.me/docs/pixel-pup) 的 `PixelPup` 组件。

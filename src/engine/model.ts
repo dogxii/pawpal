@@ -204,17 +204,14 @@ export interface Paths {
 	paths: { fill: string; d: string }[];
 }
 
-/** Eyes: open (default), shut (a blink), or happy (squinting, with a blush). */
-export type Face = boolean | "happy";
+/** Eyes: open (default) or shut (a blink / dizzy). */
+export type Face = boolean;
 
-const BLUSH = "#ff8fa3";
-
-export function spritePaths(c: Look, pose: Pose, face: Face = false): Paths {
+export function spritePaths(c: Look, pose: Pose, blink: Face = false): Paths {
 	if (c.custom) {
-		const r = customCells(c.custom, pose, face, BLUSH);
+		const r = customCells(c.custom, pose, blink);
 		return { width: r.w, height: r.h, top: 0, paths: toPaths(r.cells) };
 	}
-	const blink = face === true;
 	const p = c.palette;
 	const colors: Record<string, string> = {
 		b: p.body,
@@ -232,17 +229,6 @@ export function spritePaths(c: Look, pose: Pose, face: Face = false): Paths {
 			cells.set(`${x},${y}`, colors[blink && ch === "k" ? "c" : ch]);
 		});
 	});
-	if (face === "happy") {
-		// Squint: the eye becomes a short line pointing back from the nose; a blush sits under it.
-		const a = anchors(c.species, pose);
-		const at = (x: number, y: number) => SPRITES[c.species][pose][y]?.[x];
-		if (at(a.eyeL, a.eyeY) === "k") {
-			cells.set(`${a.eyeL},${a.eyeY}`, p.eye);
-			if (at(a.eyeL - 1, a.eyeY) === "b") cells.set(`${a.eyeL - 1},${a.eyeY}`, p.eye);
-		}
-		if (at(a.eyeL, a.eyeY + 1) === "b") cells.set(`${a.eyeL},${a.eyeY + 1}`, BLUSH);
-		else if (at(a.eyeL - 1, a.eyeY + 1) === "b") cells.set(`${a.eyeL - 1},${a.eyeY + 1}`, BLUSH);
-	}
 	for (const [x, y, ch] of accessoryCells(c.accessory, c.species, pose)) {
 		if (x < 0 || x >= GRID_W) continue;
 		cells.set(`${x},${y}`, ACCENT[ch]);

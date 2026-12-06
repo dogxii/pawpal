@@ -13,6 +13,8 @@ function start() {
 	const config = decodeConfig(script.dataset.pet) ?? DEFAULT_CONFIG;
 	mountPet(config, {
 		lang: script.dataset.lang === "en" ? "en" : script.dataset.lang === "zh" ? "zh" : undefined,
+		side: script.dataset.side === "left" ? "left" : "right",
+		hideMobile: script.dataset.hideMobile !== undefined && script.dataset.hideMobile !== "false",
 	});
 }
 

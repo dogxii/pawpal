@@ -51,6 +51,20 @@
 		transform: translateY(6px) scale(0.92);
 	}
 }
+@keyframes pawpal-heart {
+	0% {
+		opacity: 0;
+		transform: translateY(4px) scale(0.6);
+	}
+	25% {
+		opacity: 1;
+		transform: translateY(-4px) scale(1);
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(-28px) scale(0.9);
+	}
+}
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,

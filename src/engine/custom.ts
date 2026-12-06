@@ -116,16 +116,15 @@ const mix = (a: string, b: string) => {
 		.join("")}`;
 };
 
-/** Cells to draw: closed eyes become a line (or a faded dot), happy squints and blushes. */
+/** Cells to draw: closed eyes become a line (or a faded dot). */
 export function customCells(
 	cs: CustomSprite,
 	pose: Pose,
-	face: boolean | "happy",
-	blush: string,
+	blink: boolean,
 ): { w: number; h: number; cells: [number, number, string][] } {
 	const rows = customRows(cs, pose);
 	const eye = cs.eye === undefined ? "" : LETTERS[cs.eye];
-	const closed = face === true || face === "happy" || (pose === "sleep" && !cs.poses.sleep);
+	const closed = blink || (pose === "sleep" && !cs.poses.sleep);
 	const at = (x: number, y: number) => rows[y]?.[x] ?? ".";
 	const color = (ch: string) => cs.palette[LETTERS.indexOf(ch)];
 	const cells = new Map<string, [number, number, string]>();
@@ -139,7 +138,6 @@ export function customCells(
 		)[0];
 		return top ? color(top) : cs.palette[0];
 	};
-	const late: [number, number, string][] = [];
 	rows.forEach((row, y) => {
 		[...row].forEach((ch, x) => {
 			if (ch === ".") return;
@@ -156,18 +154,9 @@ export function customCells(
 				put(x, y, skin(x, sy - 1));
 				return;
 			}
-			if (face === "happy") {
-				put(x, y, color(ch));
-				// A 1px eye squints into a short line pointing back (pets face right).
-				if (!tall && solid(at(x - 1, y))) late.push([x - 1, y, color(ch)]);
-				const by = solid(at(x, y + 1)) ? x : solid(at(x - 1, y + 1)) ? x - 1 : -1;
-				if (by >= 0) late.push([by, y + 1, blush]);
-				return;
-			}
 			put(x, y, tall ? color(ch) : mix(color(ch), skin(x, y)));
 		});
 	});
-	for (const [x, y, fill] of late) put(x, y, fill);
 	return { w: rows[0].length, h: rows.length, cells: [...cells.values()] };
 }
 

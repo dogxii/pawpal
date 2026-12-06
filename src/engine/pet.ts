@@ -1,4 +1,4 @@
-import { defaultBark, type Face, type PetConfig, spritePaths, spriteRows } from "./model";
+import { defaultBark, encodeConfig, type PetConfig, spritePaths, spriteRows } from "./model";
 import type { Pose } from "./sprites";
 
 /*
@@ -46,8 +46,13 @@ const CSS = `
 .pawpal-stars>svg{position:absolute;margin:-3px}
 .pawpal-stars>svg:first-child{translate:-12px 0}
 .pawpal-stars>svg:last-child{translate:12px 0}
-@media (prefers-color-scheme:dark){html:not(.light):not([data-theme="light"]) .pawpal-bubble{background:#333335;color:#eee}html:not(.light):not([data-theme="light"]) .pawpal-shadow{background:rgb(0 0 0/.4)}}
-html.dark .pawpal-bubble,html[data-theme="dark"] .pawpal-bubble{background:#333335;color:#eee}
+@media (max-width:640px){.pawpal[data-hide-mobile]{display:none}}
+.pawpal-menu{position:fixed;z-index:2147483001;display:flex;flex-direction:column;gap:2px;min-width:112px;padding:4px;border-radius:12px;background:#fff;color:#111113;box-shadow:0 0 0 .5px rgb(0 0 0/.08),0 12px 28px -6px rgb(0 0 0/.18);font:500 12px/1.2 ui-sans-serif,system-ui,-apple-system,"PingFang SC",sans-serif}
+.pawpal-menu a,.pawpal-menu button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:6px 8px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-decoration:none;text-align:left;cursor:pointer}
+.pawpal-menu a:hover,.pawpal-menu button:hover{background:rgb(0 0 0/.06)}
+@media (prefers-color-scheme:dark){html:not(.light):not([data-theme="light"]) .pawpal-bubble,html:not(.light):not([data-theme="light"]) .pawpal-menu{background:#29292f;color:#eee}html:not(.light):not([data-theme="light"]) .pawpal-menu a:hover,html:not(.light):not([data-theme="light"]) .pawpal-menu button:hover{background:rgb(255 255 255/.08)}html:not(.light):not([data-theme="light"]) .pawpal-shadow{background:rgb(0 0 0/.4)}}
+html.dark .pawpal-bubble,html[data-theme="dark"] .pawpal-bubble,html.dark .pawpal-menu,html[data-theme="dark"] .pawpal-menu{background:#29292f;color:#eee}
+html.dark .pawpal-menu a:hover,html[data-theme="dark"] .pawpal-menu a:hover,html.dark .pawpal-menu button:hover,html[data-theme="dark"] .pawpal-menu button:hover{background:rgb(255 255 255/.08)}
 html.dark .pawpal-shadow,html[data-theme="dark"] .pawpal-shadow{background:rgb(0 0 0/.4)}
 @keyframes pawpal-hop{0%{transform:none}35%{transform:translateY(-9px) scale(.96,1.06)}70%{transform:translateY(0) scale(1.06,.94)}100%{transform:none}}
 @keyframes pawpal-land{0%{transform:scale(1.18,.8)}100%{transform:none}}
@@ -74,8 +79,16 @@ export interface MountOptions {
 	storageKey?: string | false;
 	/** Milliseconds of quiet before it dozes off. */
 	sleepAfter?: number;
-	/** Language for the default bark. */
+	/** Language for the default bark and context menu. */
 	lang?: "zh" | "en";
+	/** Starting corner when no spot is saved yet. */
+	side?: "right" | "left";
+	/** Hide on small mobile screens (<= 640px). */
+	hideMobile?: boolean;
+	/** Show a quiet right-click menu (Hide / PawPal link). Defaults to true. */
+	menu?: boolean;
+	/** Base URL used for the PawPal attribution link. */
+	origin?: string;
 	parent?: HTMLElement;
 }
 
@@ -106,12 +119,16 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 	injectStyle();
 	const storageKey = options.storageKey ?? "pawpal-pos";
 	const sleepAfter = options.sleepAfter ?? 20_000;
+	const side = options.side === "left" ? "left" : "right";
+	const showMenu = options.menu ?? true;
+	const origin = (options.origin ?? "https://pet.dogxi.me").replace(/\/$/, "");
 	let lang = options.lang ?? (navigator.language.startsWith("zh") ? "zh" : "en");
 	let cfg = { ...initial };
 
 	const el = document.createElement("button");
 	el.type = "button";
 	el.className = "pawpal";
+	if (options.hideMobile) el.setAttribute("data-hide-mobile", "");
 	const span = (className: string) => Object.assign(document.createElement("span"), { className });
 	const lift = span("pawpal-lift");
 	const fxEl = span("pawpal-fx");
@@ -128,7 +145,7 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 	let mood: Mood = "sit";
 	let flip = false;
 	let blink = false;
-	let face: Face = false;
+	let stroked = false;
 	let wag = false;
 	let running = false;
 	let paddle = false;
@@ -224,7 +241,7 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 
 	const render = () => {
 		const shut = dizzy || (blink && mood !== "sleep");
-		const r = spritePaths(cfg, pose(), face === "happy" ? "happy" : shut);
+		const r = spritePaths(cfg, pose(), shut);
 		const svg = `<svg width="${r.width * cfg.size}" height="${r.height * cfg.size}" viewBox="0 ${-r.top} ${r.width} ${r.height}" shape-rendering="crispEdges" aria-hidden="true">${r.paths
 			.map((p) => `<path fill="${p.fill}" d="${p.d}"/>`)
 			.join("")}</svg>`;
@@ -272,7 +289,7 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 		clearTimeout(timers.sleep);
 		timers.sleep = window.setTimeout(() => {
 			if (busy()) return scheduleSleep();
-			face = false;
+			stroked = false;
 			setMood("sleep");
 		}, sleepAfter);
 	};
@@ -302,7 +319,7 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 			blink = false;
 		}
 		// Wag when you're close, or while it's being stroked.
-		const shouldWag = (mood === "alert" || face === "happy") && !busy() && !reduced;
+		const shouldWag = (mood === "alert" || stroked) && !busy() && !reduced;
 		if (shouldWag && !timers.wag) {
 			timers.wag = window.setInterval(() => {
 				wag = !wag;
@@ -368,7 +385,7 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 
 	const pet = () => {
 		if (busy()) return;
-		face = false;
+		stroked = false;
 		setMood("alert");
 		scheduleSleep();
 		playFx("hop");
@@ -414,22 +431,22 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 		stroke.flips = stroke.flips.filter((t) => now - t < 1200);
 		if (stroke.flips.length < 2) return;
 
-		// It's being stroked.
-		if (face !== "happy") {
-			face = "happy";
+		// It's being stroked: keep the eyes as they are, just wag and float a quiet heart.
+		if (!stroked) {
+			stroked = true;
 			stroke.since = now;
 			if (mood === "sleep") setMood("alert");
 			syncLoops();
 			render();
 		}
 		scheduleSleep();
-		if (now - stroke.lastHeart > 650) {
+		if (now - stroke.lastHeart > 950) {
 			stroke.lastHeart = now;
 			heart();
 		}
 		clearTimeout(timers.happy);
 		timers.happy = window.setTimeout(() => {
-			face = false;
+			stroked = false;
 			stroke.flips = [];
 			syncLoops();
 			render();
@@ -481,7 +498,7 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 	const fly = (vx: number, vy: number) => {
 		stopMotion();
 		airborne = true;
-		face = false;
+		stroked = false;
 		mood = "alert";
 		syncLoops();
 		render();
@@ -602,7 +619,7 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 			() => {
 				const near =
 					cursor && Math.hypot(cursor.x - pos.x - w / 2, cursor.y - pos.y - h / 2) < NEAR;
-				if (mood === "sit" && !busy() && !face && !near && !document.hidden) {
+				if (mood === "sit" && !busy() && !stroked && !near && !document.hidden) {
 					const pick = Math.random();
 					if (pick < 0.4) {
 						// Look around.
@@ -713,7 +730,7 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 		if (!d.moved) {
 			d.moved = true;
 			dragging = true;
-			face = false;
+			stroked = false;
 			mood = "alert";
 			syncLoops();
 		}
@@ -752,6 +769,70 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 		syncLoops();
 		render();
 	});
+	let menuEl: HTMLDivElement | null = null;
+	const closeMenu = () => {
+		if (!menuEl) return;
+		menuEl.remove();
+		menuEl = null;
+		window.removeEventListener("pointerdown", onOutsideMenu, true);
+		window.removeEventListener("keydown", onMenuKey);
+	};
+	const onOutsideMenu = (e: PointerEvent) => {
+		if (menuEl && !menuEl.contains(e.target as Node)) closeMenu();
+	};
+	const onMenuKey = (e: KeyboardEvent) => {
+		if (e.key === "Escape") closeMenu();
+	};
+	const openMenu = () => {
+		closeMenu();
+		const m = document.createElement("div");
+		m.className = "pawpal-menu";
+		m.setAttribute("role", "menu");
+		const hideBtn = document.createElement("button");
+		hideBtn.type = "button";
+		hideBtn.setAttribute("role", "menuitem");
+		hideBtn.textContent = lang === "zh" ? "暂时收起" : "Hide for now";
+		hideBtn.addEventListener("click", () => destroy());
+		const link = document.createElement("a");
+		link.href = `${origin}/?p=${encodeConfig(cfg)}`;
+		link.target = "_blank";
+		link.rel = "noopener noreferrer";
+		link.setAttribute("role", "menuitem");
+		link.textContent = lang === "zh" ? "来自 PawPal ↗" : "Made with PawPal ↗";
+		link.addEventListener("click", closeMenu);
+		m.append(hideBtn, link);
+		(options.parent ?? document.body).appendChild(m);
+		const mw = m.offsetWidth || 128;
+		const mh = m.offsetHeight || 68;
+		const left = Math.min(window.innerWidth - mw - 8, Math.max(8, pos.x + w / 2 - mw / 2));
+		const top = pos.y - mh - 8 >= 8 ? pos.y - mh - 8 : pos.y + h + 8;
+		m.style.left = `${Math.round(left)}px`;
+		m.style.top = `${Math.round(top)}px`;
+		menuEl = m;
+		window.addEventListener("pointerdown", onOutsideMenu, true);
+		window.addEventListener("keydown", onMenuKey);
+	};
+
+	const destroy = () => {
+		closeMenu();
+		mq?.removeEventListener("change", onMotionChange);
+		window.removeEventListener("pointermove", onMove);
+		document.removeEventListener("mouseout", onLeave);
+		window.removeEventListener("resize", onResize);
+		for (const id of Object.values(timers)) {
+			clearTimeout(id);
+			clearInterval(id);
+		}
+		cancelAnimationFrame(raf);
+		cancelAnimationFrame(motion);
+		el.remove();
+	};
+
+	el.addEventListener("contextmenu", (e) => {
+		if (!showMenu) return;
+		e.preventDefault();
+		openMenu();
+	});
 	el.addEventListener("click", (e) => {
 		if (e.detail === 0) pet(); // keyboard
 	});
@@ -775,7 +856,8 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 			saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
 		} catch {}
 	}
-	place(clamp(saved ?? { x: window.innerWidth - w - 28, y: window.innerHeight - h - 24 }));
+	const defaultX = side === "left" ? 28 : window.innerWidth - w - 28;
+	place(clamp(saved ?? { x: defaultX, y: window.innerHeight - h - 24 }));
 	home = pos;
 	syncLoops();
 	scheduleSleep();
@@ -795,18 +877,6 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 			syncLoops();
 			render();
 		},
-		destroy() {
-			mq?.removeEventListener("change", onMotionChange);
-			window.removeEventListener("pointermove", onMove);
-			document.removeEventListener("mouseout", onLeave);
-			window.removeEventListener("resize", onResize);
-			for (const id of Object.values(timers)) {
-				clearTimeout(id);
-				clearInterval(id);
-			}
-			cancelAnimationFrame(raf);
-			cancelAnimationFrame(motion);
-			el.remove();
-		},
+		destroy,
 	};
 }
