@@ -18,6 +18,8 @@ import {
 	PRESETS,
 	spritePaths,
 } from "../src/engine/model";
+import { quantizePixels } from "../src/engine/pixelize";
+import { GALLERY } from "../src/site/gallery";
 
 describe("share code encode/decode", () => {
 	test("round-trips built-in pet with unicode name and bark", () => {
@@ -82,7 +84,7 @@ Hope you like it!`;
 		expect(round?.poses.sit).toEqual(cs.poses.sit);
 	});
 
-	test("happy face adds blush cell for marked eyes", () => {
+	test("blinking blends a 1px marked eye toward the surrounding skin color", () => {
 		const cs = parseCustom(
 			JSON.stringify({
 				palette: ["#e8a23a", "#2b2420"],
@@ -91,14 +93,56 @@ Hope you like it!`;
 			}),
 		);
 		if (!cs) throw new Error("expected custom sprite");
-		const happy = customCells(cs, "sit", "happy", "#ff8fa3");
-		expect(happy.cells.some(([, , fill]) => fill === "#ff8fa3")).toBe(true);
+		const open = customCells(cs, "sit", false);
+		const shut = customCells(cs, "sit", true);
+		expect(open.cells.some(([, , fill]) => fill === "#2b2420")).toBe(true);
+		expect(shut.cells.some(([, , fill]) => fill === "#2b2420")).toBe(false);
 	});
 
 	test("rejects empty or invalid custom JSON", () => {
 		expect(parseCustom("no json here")).toBeNull();
 		expect(parseCustom('{"palette": [], "sit": ["...."]}')).toBeNull();
 		expect(parseCustom('{"palette": ["#111111"], "sit": ["...."]}')).toBeNull();
+	});
+});
+
+describe("gallery & local image-to-pixel converter", () => {
+	test("every gallery character is valid, has a marked eye, and round-trips through share codes", () => {
+		expect(GALLERY.length).toBeGreaterThanOrEqual(10);
+		for (const item of GALLERY) {
+			expect(item.sprite.eye).toBeDefined();
+			expect(item.sprite.palette.length).toBeLessThanOrEqual(8);
+			const code = encodeConfig({ ...DEFAULT_CONFIG, custom: item.sprite });
+			const decoded = decodeConfig(code);
+			expect(decoded?.custom?.poses.sit).toEqual(item.sprite.poses.sit);
+		}
+	});
+
+	test("quantizePixels strips solid border background, crops tightly, and respects color limit", () => {
+		// 6×6 white background with a 2×2 red square and 2×2 blue square inside.
+		const w = 6;
+		const h = 6;
+		const rgba = new Uint8ClampedArray(w * h * 4);
+		const set = (x: number, y: number, r: number, g: number, b: number, a = 255) => {
+			const i = (y * w + x) * 4;
+			rgba[i] = r;
+			rgba[i + 1] = g;
+			rgba[i + 2] = b;
+			rgba[i + 3] = a;
+		};
+		for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) set(x, y, 255, 255, 255);
+		for (let y = 2; y < 4; y++) {
+			set(1, y, 230, 50, 50);
+			set(2, y, 230, 50, 50);
+			set(3, y, 40, 120, 240);
+			set(4, y, 40, 120, 240);
+		}
+		const sprite = quantizePixels(rgba, w, h, { colors: 2, removeBg: true });
+		if (!sprite) throw new Error("expected quantized sprite");
+		expect(sprite.palette).toHaveLength(2);
+		expect(sprite.poses.sit[0].length).toBe(4);
+		// 2 rows + 1 headroom row for derived run bob.
+		expect(sprite.poses.sit.length).toBe(3);
 	});
 });
 
