@@ -1,5 +1,15 @@
-import { Button, cn, Tabs, TabsContent, TabsList, TabsTrigger, toast } from "@pawkit/ui";
-import { ArrowUpRight, Check, Copy, Download, FileText, Grid3x3, Link2 } from "lucide-react";
+import {
+	Button,
+	cn,
+	SegmentedControl,
+	Switch,
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+	toast,
+} from "@pawkit/ui";
+import { ArrowUpRight, Check, Copy, Download, Grid3x3, Link2 } from "lucide-react";
 import * as React from "react";
 import { badgeSVG } from "@/engine/badge";
 import { encodeConfig, type Palette, type PetConfig, PRESETS } from "@/engine/model";
@@ -108,12 +118,30 @@ function Code({ children }: { children: string }) {
 export function TakeHome() {
 	const t = useT();
 	const c = useConfig();
+	const [side, setSide] = React.useState<"right" | "left">("right");
+	const [hideMobile, setHideMobile] = React.useState(false);
+	const [badgeScale, setBadgeScale] = React.useState<"3" | "4" | "6">("4");
+
 	const code = encodeConfig(c);
-	const embed = `<script src="${ORIGIN}/embed.js" data-pet="${code}" defer></script>`;
-	const badge = `[![${c.name || "PawPal"}](${ORIGIN}/pet.svg?p=${code})](${ORIGIN}/?p=${code})`;
+	const embedAttrs = [
+		`src="${ORIGIN}/embed.js"`,
+		`data-pet="${code}"`,
+		side === "left" ? 'data-side="left"' : "",
+		hideMobile ? "data-hide-mobile" : "",
+		"defer",
+	]
+		.filter(Boolean)
+		.join(" ");
+	const embed = `<script ${embedAttrs}></script>`;
+
+	const scaleParam = badgeScale === "4" ? "" : `&scale=${badgeScale}`;
+	const badge = `[![${c.name || "PawPal"}](${ORIGIN}/pet.svg?p=${code}${scaleParam})](${ORIGIN}/?p=${code})`;
 	const preview = React.useMemo(
-		() => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(badgeSVG(c, { scale: 4 }))}`,
-		[c],
+		() =>
+			`data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+				badgeSVG(c, { scale: Number(badgeScale) }),
+			)}`,
+		[c, badgeScale],
 	);
 
 	return (
@@ -122,6 +150,7 @@ export function TakeHome() {
 			<Tabs defaultValue="embed" className="flex flex-col items-center gap-5">
 				<TabsList variant="pill">
 					<TabsTrigger value="embed">{t("embed")}</TabsTrigger>
+					<TabsTrigger value="readme">{t("readme")}</TabsTrigger>
 					<TabsTrigger value="share">{t("share")}</TabsTrigger>
 					<TabsTrigger value="export">{t("export")}</TabsTrigger>
 					<TabsTrigger value="react">React</TabsTrigger>
@@ -129,40 +158,77 @@ export function TakeHome() {
 
 				<TabsContent value="embed" className="w-full space-y-3">
 					<Code>{embed}</Code>
+					<div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-1 text-[13px] text-fg-2">
+						<div className="flex items-center gap-2">
+							<span>{t("corner")}</span>
+							<SegmentedControl
+								size="sm"
+								aria-label={t("corner")}
+								value={side}
+								onValueChange={setSide}
+								options={[
+									{ value: "left", label: t("cornerLeft") },
+									{ value: "right", label: t("cornerRight") },
+								]}
+							/>
+						</div>
+						<div className="flex items-center gap-2">
+							<label htmlFor="pawpal-hide-mobile" className="cursor-pointer">
+								{t("hideMobile")}
+							</label>
+							<Switch
+								id="pawpal-hide-mobile"
+								checked={hideMobile}
+								onCheckedChange={setHideMobile}
+							/>
+						</div>
+					</div>
 					<p className="text-center text-[13px] text-fg-3">{t("embedHint")}</p>
 				</TabsContent>
 
-				<TabsContent value="share" className="flex w-full flex-col items-center gap-4">
-					<p className="text-center text-[13px] text-fg-3">{t("shareHint")}</p>
-					<div className="grid h-[120px] w-full max-w-[360px] place-items-center rounded-2xl bg-stage">
+				<TabsContent value="readme" className="flex w-full flex-col items-center gap-4">
+					<div className="grid h-[128px] w-full max-w-[360px] place-items-center rounded-2xl bg-stage">
 						<img
 							src={preview}
 							alt=""
-							className="max-h-[88px]"
+							className="max-h-[104px]"
 							style={{ imageRendering: "pixelated" }}
 						/>
 					</div>
-					<div className="flex flex-wrap justify-center gap-2">
-						<Button
-							variant="primary"
-							onClick={async () => {
-								if (await copyText(shareUrl(c))) toast.success(t("linkCopied"));
-								else toast.error(t("copyFailed"));
-							}}
-						>
-							<Link2 /> {t("copyLink")}
-						</Button>
-						<Button
-							variant="surface"
-							onClick={async () => {
-								if (await copyText(badge))
-									toast.success(t("badgeCopied"), { description: t("badgeHint") });
-								else toast.error(t("copyFailed"));
-							}}
-						>
-							<FileText /> {t("copyBadge")}
-						</Button>
+					<div className="flex items-center gap-2 text-[13px] text-fg-2">
+						<span>{t("size")}</span>
+						<SegmentedControl
+							size="sm"
+							aria-label={t("size")}
+							value={badgeScale}
+							onValueChange={setBadgeScale}
+							options={[
+								{ value: "3", label: "3×" },
+								{ value: "4", label: "4×" },
+								{ value: "6", label: "6×" },
+							]}
+						/>
 					</div>
+					<div className="w-full">
+						<Code>{badge}</Code>
+					</div>
+					<p className="text-center text-[13px] text-fg-3">{t("readmeHint")}</p>
+				</TabsContent>
+
+				<TabsContent value="share" className="flex w-full flex-col items-center gap-4">
+					<div className="grid h-[120px] w-full max-w-[360px] place-items-center rounded-2xl bg-stage">
+						<Sprite config={c} pose="sit" scale={5} />
+					</div>
+					<Button
+						variant="primary"
+						onClick={async () => {
+							if (await copyText(shareUrl(c))) toast.success(t("linkCopied"));
+							else toast.error(t("copyFailed"));
+						}}
+					>
+						<Link2 /> {t("copyLink")}
+					</Button>
+					<p className="text-center text-[13px] text-fg-3">{t("shareHint")}</p>
 				</TabsContent>
 
 				<TabsContent value="export" className="flex w-full flex-col items-center gap-5">
