@@ -38,4 +38,4 @@ The site's "Let AI draw it" button copies a ready prompt. In short: chibi propor
 
 ## Share codes
 
-A custom pet is stored in its share code (`?p=…` and `data-pet="…"`), so the URL is still its home. Inside the code the sprite is `palette~eye~width~<pose index><run-length rows>~…`.
+A custom pet is stored in its share code (`?p=…` and `data-pet="…"`). Inside the code the sprite is `palette~eye~width~<pose index><run-length rows>~…`.

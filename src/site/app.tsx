@@ -74,7 +74,7 @@ function Hero() {
 		return (
 			<section className="flex flex-col items-center pt-12 pb-10 text-center sm:pt-16">
 				<h1 className="font-semibold text-[36px] leading-tight tracking-tight sm:text-[44px]">
-					{t("meet")} {config.name}
+					{config.name}
 				</h1>
 				<Button variant="secondary" className="mt-6" onClick={() => setConfig(DEFAULT_CONFIG)}>
 					{t("makeYours")}

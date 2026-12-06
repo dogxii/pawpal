@@ -37,8 +37,7 @@ export default function middleware(req: Request): Response | undefined {
 		if (!code || code.length > 8000 || !CRAWLER.test(req.headers.get("user-agent") ?? "")) return;
 		const name = nameOf(code);
 		const title = esc(name ? `${name} · PawPal` : "PawPal — 捏一只像素小宠物");
-		const desc =
-			"Make a tiny pixel pet that lives in the corner of your site. 捏一只住在你网站角落的像素小宠物。";
+		const desc = "Tiny pixel pets for the corner of your site. 捏一只像素小宠物，挂在网站角落。";
 		const image = esc(`${url.origin}/og?p=${encodeURIComponent(code)}`);
 		const page = esc(url.href);
 		return new Response(

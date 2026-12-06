@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>PawPal — 捏一只像素小宠物</title>
-    <meta name="description" content="Make a tiny pixel pet that lives in the corner of your site. 捏一只住在你网站角落的像素小宠物。" />
+    <meta name="description" content="Tiny pixel pets for the corner of your site. 捏一只像素小宠物，挂在网站角落。" />
     <meta property="og:title" content="PawPal — 捏一只像素小宠物" />
-    <meta property="og:description" content="Make a tiny pixel pet that lives in the corner of your site." />
+    <meta property="og:description" content="Tiny pixel pets for the corner of your site." />
     <meta property="og:image" content="https://pet.dogxi.me/og.png" />
     <meta property="og:url" content="https://pet.dogxi.me" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://rsms.me/" />
     <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
     <script>
-      try { const t = localStorage.getItem("pk-theme"); if (t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark"); } catch {}
+      try { const t = localStorage.getItem("pk-theme"); const d = t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches); document.documentElement.classList.add(d ? "dark" : "light"); } catch {}
     </script>
   </head>
   <body>
