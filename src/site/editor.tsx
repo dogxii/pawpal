@@ -49,6 +49,16 @@ function resize(cs: CustomSprite, w: number, h: number): CustomSprite {
 	return { ...cs, poses };
 }
 
+const openPicker = (el: HTMLInputElement | null) => {
+	if (!el) return;
+	try {
+		if (typeof el.showPicker === "function") el.showPicker();
+		else el.click();
+	} catch {
+		el.click();
+	}
+};
+
 /** Draw a pet pixel by pixel. Everything is undoable; right click erases, Alt click picks a color. */
 export function Editor({ cs }: { cs: CustomSprite }) {
 	const t = useT();
@@ -57,7 +67,7 @@ export function Editor({ cs }: { cs: CustomSprite }) {
 	const [hover, setHover] = React.useState<[number, number] | null>(null);
 	const history = React.useRef<CustomSprite[]>([]);
 	const [canUndo, setCanUndo] = React.useState(false);
-	const stroke = React.useRef<{ last: [number, number]; ch: string } | null>(null);
+	const stroke = React.useRef<{ last: [number, number]; ch: string; saved: boolean } | null>(null);
 	const pickers = React.useRef<(HTMLInputElement | null)[]>([]);
 
 	// Switching to another saved pet: its own history, a color it has.
@@ -114,7 +124,13 @@ export function Editor({ cs }: { cs: CustomSprite }) {
 			grid[y][x] = ch;
 			changed = true;
 		}
-		if (changed) set({ ...cur, poses: { ...cur.poses, [pose]: grid.map((r) => r.join("")) } });
+		if (changed) {
+			if (stroke.current && !stroke.current.saved) {
+				snapshot();
+				stroke.current.saved = true;
+			}
+			set({ ...cur, poses: { ...cur.poses, [pose]: grid.map((r) => r.join("")) } });
+		}
 	};
 
 	const at = (e: React.PointerEvent): [number, number] => {
@@ -146,7 +162,7 @@ export function Editor({ cs }: { cs: CustomSprite }) {
 		const i = cs.palette.length;
 		set({ ...cs, palette: [...cs.palette, "#9aa0a6"] });
 		setInk(i);
-		requestAnimationFrame(() => pickers.current[i]?.showPicker?.());
+		requestAnimationFrame(() => openPicker(pickers.current[i]));
 	};
 
 	const template = (species: (typeof SPECIES)[number]) => {
@@ -193,8 +209,7 @@ export function Editor({ cs }: { cs: CustomSprite }) {
 							}
 							e.currentTarget.setPointerCapture(e.pointerId);
 							const ch = e.button === 2 || ink < 0 ? "." : LETTERS[ink];
-							snapshot();
-							stroke.current = { last: p, ch };
+							stroke.current = { last: p, ch, saved: false };
 							paint([p], ch);
 						}}
 						onPointerMove={(e) => {
@@ -206,6 +221,9 @@ export function Editor({ cs }: { cs: CustomSprite }) {
 							s.last = p;
 						}}
 						onPointerUp={() => {
+							stroke.current = null;
+						}}
+						onPointerCancel={() => {
 							stroke.current = null;
 						}}
 						onPointerLeave={() => setHover(null)}
@@ -274,7 +292,7 @@ export function Editor({ cs }: { cs: CustomSprite }) {
 							aria-label={`${t("color")} ${LETTERS[i]}${cs.eye === i ? ` · ${t("eye")}` : ""}`}
 							title={ink === i ? t("changeColor") : undefined}
 							aria-pressed={ink === i}
-							onClick={() => (ink === i ? pickers.current[i]?.showPicker?.() : setInk(i))}
+							onClick={() => (ink === i ? openPicker(pickers.current[i]) : setInk(i))}
 							className={cn(
 								swatch,
 								"shadow-[inset_0_0_0_0.5px_rgb(0_0_0/.15)]",

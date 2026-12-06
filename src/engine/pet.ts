@@ -46,11 +46,9 @@ const CSS = `
 .pawpal-stars>svg{position:absolute;margin:-3px}
 .pawpal-stars>svg:first-child{translate:-12px 0}
 .pawpal-stars>svg:last-child{translate:12px 0}
-@media (prefers-color-scheme:dark){.pawpal-bubble{background:#333335;color:#eee}.pawpal-shadow{background:rgb(0 0 0/.4)}}
-html.dark .pawpal-bubble{background:#333335;color:#eee}
-html.dark .pawpal-shadow{background:rgb(0 0 0/.4)}
-html:not(.dark) .pawpal-bubble{background:#fff;color:#111113}
-html:not(.dark) .pawpal-shadow{background:rgb(0 0 0/.12)}
+@media (prefers-color-scheme:dark){html:not(.light):not([data-theme="light"]) .pawpal-bubble{background:#333335;color:#eee}html:not(.light):not([data-theme="light"]) .pawpal-shadow{background:rgb(0 0 0/.4)}}
+html.dark .pawpal-bubble,html[data-theme="dark"] .pawpal-bubble{background:#333335;color:#eee}
+html.dark .pawpal-shadow,html[data-theme="dark"] .pawpal-shadow{background:rgb(0 0 0/.4)}
 @keyframes pawpal-hop{0%{transform:none}35%{transform:translateY(-9px) scale(.96,1.06)}70%{transform:translateY(0) scale(1.06,.94)}100%{transform:none}}
 @keyframes pawpal-land{0%{transform:scale(1.18,.8)}100%{transform:none}}
 @keyframes pawpal-twitch{0%,100%{transform:none}30%{transform:rotate(-3deg)}65%{transform:rotate(2deg)}}
@@ -60,7 +58,7 @@ html:not(.dark) .pawpal-shadow{background:rgb(0 0 0/.12)}
 @keyframes pawpal-bark{0%{opacity:0;transform:translate(-50%,4px) scale(.8)}20%{opacity:1;transform:translate(-50%,0) scale(1)}75%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-6px)}}
 @keyframes pawpal-heart{0%{opacity:0;transform:translateY(4px) scale(.6)}25%{opacity:1;transform:translateY(-4px) scale(1)}100%{opacity:0;transform:translateY(-22px) scale(.9)}}
 @keyframes pawpal-orbit{to{rotate:360deg}}
-@media (prefers-reduced-motion:reduce){.pawpal *{animation-duration:1ms!important;transition-duration:1ms!important}}
+@media (prefers-reduced-motion:reduce){.pawpal *{animation-duration:1ms!important;transition-duration:1ms!important}.pawpal-bubble{animation:none!important;opacity:1!important;transform:translate(-50%,0)}.pawpal-zz{animation:none!important;opacity:.7!important}}
 `;
 
 function injectStyle() {
@@ -159,12 +157,16 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 		roll: 0,
 		wake: 0,
 		idle: 0,
+		yawn: 0,
+		bubble: 0,
 		dizzy: 0,
 	};
 	let raf = 0;
 	let motion = 0; // rAF for flying and walking
 
-	const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+	const mq =
+		typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+	let reduced = mq?.matches ?? false;
 	const busy = () => dragging || airborne || walking || dizzy || rolled;
 
 	const measure = () => {
@@ -277,7 +279,8 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 
 	function syncLoops() {
 		// Blink now and then while awake.
-		if (mood !== "sleep" && !timers.blink) {
+		const shouldBlink = mood !== "sleep" && !reduced;
+		if (shouldBlink && !timers.blink) {
 			const loop = () => {
 				timers.blink = window.setTimeout(
 					() => {
@@ -293,13 +296,13 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 				);
 			};
 			loop();
-		} else if (mood === "sleep" && timers.blink) {
+		} else if (!shouldBlink && timers.blink) {
 			clearTimeout(timers.blink);
 			timers.blink = 0;
 			blink = false;
 		}
 		// Wag when you're close, or while it's being stroked.
-		const shouldWag = (mood === "alert" || face === "happy") && !busy();
+		const shouldWag = (mood === "alert" || face === "happy") && !busy() && !reduced;
 		if (shouldWag && !timers.wag) {
 			timers.wag = window.setInterval(() => {
 				wag = !wag;
@@ -311,7 +314,7 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 			wag = false;
 		}
 		// Paddle legs while carried, flying or trotting.
-		const moving = dragging || airborne || walking;
+		const moving = (dragging || airborne || walking) && !reduced;
 		if (moving && !timers.paddle) {
 			timers.paddle = window.setInterval(
 				() => {
@@ -355,6 +358,7 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 	}
 
 	const playFx = (name: "hop" | "land" | "twitch" | "stretch") => {
+		if (reduced) return;
 		fxEl.removeAttribute("data-fx");
 		void fxEl.offsetWidth; // restart the animation
 		fxEl.setAttribute("data-fx", name);
@@ -368,15 +372,21 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 		setMood("alert");
 		scheduleSleep();
 		playFx("hop");
+		clearTimeout(timers.bubble);
 		el.querySelector(".pawpal-bubble")?.remove();
 		const b = document.createElement("span");
 		b.className = "pawpal-bubble";
 		b.textContent = bark();
-		b.addEventListener("animationend", () => b.remove());
+		if (reduced) {
+			timers.bubble = window.setTimeout(() => b.remove(), 900);
+		} else {
+			b.addEventListener("animationend", () => b.remove());
+		}
 		el.appendChild(b);
 	};
 
 	const heart = () => {
+		if (reduced) return;
 		const s = span("pawpal-heart");
 		s.innerHTML = HEART;
 		s.style.left = `${flip ? 8 : w - 18 + Math.random() * 6}px`;
@@ -587,6 +597,7 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 
 	const scheduleIdle = () => {
 		clearTimeout(timers.idle);
+		if (reduced) return;
 		timers.idle = window.setTimeout(
 			() => {
 				const near =
@@ -610,7 +621,8 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 						// Yawn: a long, slow blink.
 						blink = true;
 						render();
-						window.setTimeout(() => {
+						clearTimeout(timers.yawn);
+						timers.yawn = window.setTimeout(() => {
 							blink = false;
 							render();
 						}, 900);
@@ -743,6 +755,13 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 	el.addEventListener("click", (e) => {
 		if (e.detail === 0) pet(); // keyboard
 	});
+	const onMotionChange = (e: MediaQueryListEvent) => {
+		reduced = e.matches;
+		syncLoops();
+		scheduleIdle();
+		render();
+	};
+	mq?.addEventListener("change", onMotionChange);
 	window.addEventListener("pointermove", onMove, { passive: true });
 	document.addEventListener("mouseout", onLeave);
 	window.addEventListener("resize", onResize);
@@ -777,6 +796,7 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 			render();
 		},
 		destroy() {
+			mq?.removeEventListener("change", onMotionChange);
 			window.removeEventListener("pointermove", onMove);
 			document.removeEventListener("mouseout", onLeave);
 			window.removeEventListener("resize", onResize);

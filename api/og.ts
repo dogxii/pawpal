@@ -59,11 +59,17 @@ function chunk(type: string, data: Uint8Array) {
 	return out;
 }
 
-export async function encodePNG(px: Uint8Array, w: number, h: number): Promise<Uint8Array<ArrayBuffer>> {
+export async function encodePNG(
+	px: Uint8Array,
+	w: number,
+	h: number,
+): Promise<Uint8Array<ArrayBuffer>> {
 	const raw = new Uint8Array((w * 3 + 1) * h);
 	for (let y = 0; y < h; y++) raw.set(px.subarray(y * w * 3, (y + 1) * w * 3), y * (w * 3 + 1) + 1);
 	const zipped = new Uint8Array(
-		await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer(),
+		await new Response(
+			new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate")),
+		).arrayBuffer(),
 	);
 	const ihdr = new Uint8Array(13);
 	const v = new DataView(ihdr.buffer);
@@ -87,14 +93,29 @@ export async function encodePNG(px: Uint8Array, w: number, h: number): Promise<U
 
 export async function card(code: string | null): Promise<Uint8Array<ArrayBuffer>> {
 	const pet = decodeConfig(code) ?? DEFAULT_CONFIG;
-	const r = spritePaths(pet, "sit");
-	const cells = r.paths.flatMap((p) =>
-		[...p.d.matchAll(/M(-?\d+) (-?\d+)/g)].map((m) => [Number(m[1]), Number(m[2]) + r.top, hex(p.fill)] as const),
+	let r = spritePaths(pet, "sit");
+	let cells = r.paths.flatMap((p) =>
+		[...p.d.matchAll(/M(-?\d+) (-?\d+)/g)].map(
+			(m) => [Number(m[1]), Number(m[2]) + r.top, hex(p.fill)] as const,
+		),
 	);
+	if (!cells.length) {
+		r = spritePaths(DEFAULT_CONFIG, "sit");
+		cells = r.paths.flatMap((p) =>
+			[...p.d.matchAll(/M(-?\d+) (-?\d+)/g)].map(
+				(m) => [Number(m[1]), Number(m[2]) + r.top, hex(p.fill)] as const,
+			),
+		);
+	}
 	// Center what is drawn, not the grid around it.
 	const xs = cells.map((c) => c[0]);
 	const ys = cells.map((c) => c[1]);
-	const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs) + 1, Math.min(...ys), Math.max(...ys) + 1];
+	const [minX, maxX, minY, maxY] = [
+		Math.min(...xs),
+		Math.max(...xs) + 1,
+		Math.min(...ys),
+		Math.max(...ys) + 1,
+	];
 	const s = Math.floor(Math.min(560 / (maxX - minX), 360 / (maxY - minY)));
 	const x0 = Math.round((W - (maxX - minX) * s) / 2) - minX * s;
 	const y0 = Math.round((H - (maxY - minY) * s) / 2) - 28 - minY * s;

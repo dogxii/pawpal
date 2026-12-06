@@ -58,9 +58,13 @@ export function AiDraw() {
 							<Button
 								variant="primary"
 								className="shrink-0"
-								onClick={() => {
-									navigator.clipboard.writeText(aiPrompt(who));
-									toast.success(t("promptCopied"), { description: t("promptCopiedHint") });
+								onClick={async () => {
+									try {
+										await navigator.clipboard.writeText(aiPrompt(who));
+										toast.success(t("promptCopied"), { description: t("promptCopiedHint") });
+									} catch {
+										toast.error(t("copyFailed"));
+									}
 								}}
 							>
 								<Copy /> {t("copyPrompt")}

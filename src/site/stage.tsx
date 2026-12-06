@@ -79,6 +79,12 @@ export function Stage() {
 		return () => clearInterval(id);
 	}, [mood]);
 
+	React.useEffect(() => {
+		if (!bubble) return;
+		const id = window.setTimeout(() => setBubble(null), 950);
+		return () => clearTimeout(id);
+	}, [bubble]);
+
 	const pose: Pose =
 		mood === "sleep" ? "sleep" : mood === "alert" ? (wag ? "standWag" : "stand") : "sit";
 
@@ -93,6 +99,7 @@ export function Stage() {
 		<div
 			className="relative flex min-h-[380px] flex-col items-center justify-center rounded-[28px] bg-stage px-6 pt-14 pb-8 sm:min-h-[440px]"
 			onPointerMove={(e) => {
+				if (e.pointerType !== "mouse") return;
 				const r = petRef.current?.getBoundingClientRect();
 				if (r) {
 					const cx = r.left + r.width / 2;
@@ -150,7 +157,7 @@ export function Stage() {
 				{bubble && (
 					<span
 						key={bubble.id}
-						className="pointer-events-none absolute bottom-[calc(100%+10px)] left-1/2 animate-[pawpal-bark_900ms_cubic-bezier(.2,.8,.2,1)_forwards] whitespace-nowrap rounded-full bg-raised px-3 py-1 font-semibold text-[15px] text-fg opacity-0 shadow-float"
+						className="pointer-events-none absolute bottom-[calc(100%+10px)] left-1/2 animate-[pawpal-bark_900ms_cubic-bezier(.2,.8,.2,1)_forwards] whitespace-nowrap rounded-full bg-raised px-3 py-1 font-semibold text-[15px] text-fg opacity-0 shadow-float motion-reduce:-translate-x-1/2 motion-reduce:animate-none motion-reduce:opacity-100"
 					>
 						{bubble.text}
 					</span>

@@ -61,7 +61,7 @@ export function Shelf() {
 							const at = list.findIndex((x) => x.id === s.id);
 							setUndo({ at, restore: removeSaved(s.id, starter) });
 						}}
-						className="absolute -top-1.5 -right-1.5 grid size-[18px] place-items-center rounded-full bg-raised text-fg-3 opacity-0 shadow-float transition-[opacity,scale] duration-150 hover:text-fg focus-visible:opacity-100 active:scale-90 [div:hover>&]:opacity-100"
+						className="absolute -top-1.5 -right-1.5 grid size-[18px] place-items-center rounded-full bg-raised text-fg-3 shadow-float transition-[opacity,scale] duration-150 hover:text-fg focus-visible:opacity-100 active:scale-90 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:[div:hover>&]:opacity-100"
 					>
 						<X className="size-3" strokeWidth={2.5} />
 					</button>
