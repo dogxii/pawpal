@@ -127,9 +127,14 @@ export function openSaved(id: string) {
 }
 
 /** A new pet on the shelf; the one you were drawing stays where it was. */
-export function addCustom(custom: CustomSprite) {
+export function addCustom(custom: CustomSprite, extra?: { name?: string; bark?: string }) {
 	slot.set(null);
-	patchConfig({ custom, accessory: "none", name: "", bark: "" });
+	patchConfig({
+		custom,
+		accessory: "none",
+		name: extra?.name ?? "",
+		bark: extra?.bark ?? "",
+	});
 }
 
 /** Custom mode: pick up where you left off, or start from `fallback`. */

@@ -37,8 +37,8 @@ export function AiDraw() {
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
 			<DialogTrigger asChild>
-				<Button variant="secondary" className="w-full">
-					<WandSparkles /> {t("aiDraw")}
+				<Button variant="secondary" className="flex-1">
+					<WandSparkles /> {t("aiDrawShort")}
 				</Button>
 			</DialogTrigger>
 			<DialogContent className="max-w-[440px]">

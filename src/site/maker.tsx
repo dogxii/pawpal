@@ -19,9 +19,11 @@ import {
 } from "@/engine/model";
 import type { Species } from "@/engine/sprites";
 import { AiDraw } from "./ai-draw";
-import { patchConfig, resumeCustom, setConfig, useConfig } from "./config";
+import { addCustom, patchConfig, resumeCustom, setConfig, useConfig } from "./config";
 import { Editor } from "./editor";
+import { GALLERY } from "./gallery";
 import { useLang, useT } from "./i18n";
+import { PhotoDraw } from "./photo-draw";
 import { Shelf } from "./shelf";
 import { Sprite } from "./sprite";
 
@@ -70,7 +72,43 @@ export function Maker() {
 			{c.custom ? (
 				<>
 					<Shelf />
-					<AiDraw />
+					<div className="flex gap-1.5">
+						<PhotoDraw />
+						<AiDraw />
+					</div>
+					<div className="space-y-1.5">
+						<p className="px-1.5 text-[11px] text-fg-3">{t("gallery")}</p>
+						<div className="grid grid-cols-5 gap-1.5">
+							{GALLERY.map((item) => {
+								const label = item.name[lang === "zh" ? 0 : 1];
+								const rows = item.sprite.poses.sit;
+								const scale = 32 / Math.max(rows[0].length, rows.length, 16);
+								return (
+									<button
+										key={item.id}
+										type="button"
+										aria-label={label}
+										title={label}
+										onClick={() =>
+											addCustom(item.sprite, { bark: item.bark[lang === "zh" ? 0 : 1] })
+										}
+										className={cn(tile, "aspect-square")}
+									>
+										<Sprite
+											config={{
+												species: "dog",
+												palette: DEFAULT_CONFIG.palette,
+												accessory: "none",
+												custom: item.sprite,
+											}}
+											pose="sit"
+											scale={scale}
+										/>
+									</button>
+								);
+							})}
+						</div>
+					</div>
 					<TunerSection title={t("pixels")}>
 						<Editor cs={c.custom} />
 					</TunerSection>
