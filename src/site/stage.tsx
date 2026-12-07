@@ -1,16 +1,24 @@
-import { Button, cn } from "@pawkit/ui";
+import { Button, cn, SegmentedControl } from "@pawkit/ui";
 import { Dices } from "lucide-react";
 import * as React from "react";
 import { ACCESSORIES, defaultBark, type PetConfig, PRESETS } from "@/engine/model";
 import { type Pose, SPECIES } from "@/engine/sprites";
-import { getConfig, patchConfig, useConfig } from "./config";
-import { useLang, useT } from "./i18n";
+import { addCustom, getConfig, patchConfig, useConfig } from "./config";
+import { GALLERY } from "./gallery";
+import { getLang, useLang, useT } from "./i18n";
 import { Sprite } from "./sprite";
 
 const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)];
 
 export function shuffle() {
 	const c = getConfig();
+	if (c.custom) {
+		const lang = getLang();
+		const others = GALLERY.filter((g) => g.sprite.poses.sit !== c.custom?.poses.sit);
+		const chosen = pick(others.length ? others : GALLERY);
+		addCustom(chosen.sprite, { bark: chosen.bark[lang === "zh" ? 0 : 1] });
+		return;
+	}
 	let next: PetConfig;
 	do {
 		const species = pick(SPECIES);
@@ -31,14 +39,17 @@ export function shuffle() {
 }
 
 type Mood = "sit" | "alert" | "sleep";
+type PreviewPose = "auto" | "sit" | "stand" | "run" | "sleep";
 
-/** The big pet. Hover to wake it, click to pet it. */
+/** The big pet. Hover to wake it, click to poke, stroke for hearts, or preview any pose. */
 export function Stage() {
 	const t = useT();
 	const lang = useLang();
 	const config = useConfig();
+	const [preview, setPreview] = React.useState<PreviewPose>("auto");
 	const [mood, setMood] = React.useState<Mood>("sit");
 	const [wag, setWag] = React.useState(false);
+	const [stride, setStride] = React.useState(false);
 	const [blink, setBlink] = React.useState(false);
 	const [flip, setFlip] = React.useState(false);
 	const [fx, setFx] = React.useState(0);
@@ -64,7 +75,7 @@ export function Stage() {
 	}, [nap]);
 
 	React.useEffect(() => {
-		if (mood === "sleep") return;
+		if (preview === "sleep" || (preview === "auto" && mood === "sleep")) return;
 		let id = 0;
 		const loop = () => {
 			id = window.setTimeout(
@@ -80,13 +91,20 @@ export function Stage() {
 		};
 		loop();
 		return () => clearTimeout(id);
-	}, [mood]);
+	}, [mood, preview]);
 
 	React.useEffect(() => {
-		if (mood !== "alert") return setWag(false);
+		const shouldWag = preview === "stand" || (preview === "auto" && mood === "alert");
+		if (!shouldWag) return setWag(false);
 		const id = window.setInterval(() => setWag((v) => !v), 170);
 		return () => clearInterval(id);
-	}, [mood]);
+	}, [mood, preview]);
+
+	React.useEffect(() => {
+		if (preview !== "run") return setStride(false);
+		const id = window.setInterval(() => setStride((v) => !v), 150);
+		return () => clearInterval(id);
+	}, [preview]);
 
 	React.useEffect(() => {
 		if (!bubble) return;
@@ -95,7 +113,27 @@ export function Stage() {
 	}, [bubble]);
 
 	const pose: Pose =
-		mood === "sleep" ? "sleep" : mood === "alert" ? (wag ? "standWag" : "stand") : "sit";
+		preview === "sleep"
+			? "sleep"
+			: preview === "sit"
+				? "sit"
+				: preview === "stand"
+					? wag
+						? "standWag"
+						: "stand"
+					: preview === "run"
+						? stride
+							? "run"
+							: "stand"
+						: mood === "sleep"
+							? "sleep"
+							: mood === "alert"
+								? wag
+									? "standWag"
+									: "stand"
+								: "sit";
+
+	const isSleeping = pose === "sleep";
 
 	const pet = () => {
 		setMood("alert");
@@ -129,7 +167,7 @@ export function Stage() {
 
 	return (
 		<div
-			className="relative flex min-h-[380px] flex-col items-center justify-center rounded-[28px] bg-stage px-6 pt-14 pb-8 sm:min-h-[440px]"
+			className="relative flex min-h-[380px] flex-col items-center justify-center rounded-[28px] bg-stage px-6 pt-16 pb-8 sm:min-h-[460px]"
 			onPointerMove={(e) => {
 				if (e.pointerType !== "mouse") return;
 				const r = petRef.current?.getBoundingClientRect();
@@ -144,14 +182,26 @@ export function Stage() {
 				if (mood === "alert") setMood("sit");
 			}}
 		>
-			<Button
-				variant="ghost"
-				size="sm"
-				onClick={shuffle}
-				className="absolute top-3 right-3 text-fg-2"
-			>
-				<Dices /> {t("random")}
-			</Button>
+			<div className="absolute top-3 right-3 left-3 flex items-center justify-between gap-2">
+				<SegmentedControl
+					size="sm"
+					aria-label={t("pose")}
+					value={preview}
+					onValueChange={setPreview}
+					options={[
+						{ value: "auto", label: t("poseAuto") },
+						{ value: "sit", label: t("pose_sit") },
+						{ value: "stand", label: t("pose_stand") },
+						{ value: "run", label: t("pose_run") },
+						{ value: "sleep", label: t("pose_sleep") },
+					]}
+				/>
+				{!config.pack && (
+					<Button variant="ghost" size="sm" onClick={shuffle} className="shrink-0 text-fg-2">
+						<Dices /> {t("random")}
+					</Button>
+				)}
+			</div>
 
 			<div className="relative">
 				<button
@@ -175,14 +225,14 @@ export function Stage() {
 							<Sprite
 								config={config}
 								pose={pose}
-								blink={blink && mood !== "sleep"}
+								blink={blink && !isSleeping}
 								scale={12}
 								className="h-auto max-w-[62vw]"
 							/>
 						</span>
 					</span>
 				</button>
-				{mood === "sleep" && (
+				{isSleeping && (
 					<span className="pointer-events-none absolute -top-4 right-2 animate-[pawpal-zz_2.4s_ease-in-out_infinite] font-mono font-semibold text-[18px] text-fg-3">
 						z
 					</span>
@@ -222,6 +272,7 @@ export function Stage() {
 					"mt-10 w-56 rounded-lg bg-transparent py-1 text-center font-semibold text-[20px] text-fg tracking-tight outline-none transition-colors placeholder:font-normal placeholder:text-fg-3 hover:bg-fill/60 focus-visible:bg-fill",
 				)}
 			/>
+			<p className="mt-2 text-center text-[12px] text-fg-3">{t("stageTip")}</p>
 		</div>
 	);
 }

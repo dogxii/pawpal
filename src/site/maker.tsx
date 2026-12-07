@@ -59,7 +59,7 @@ export function Maker() {
 				setPackTab(false);
 				setConfig({ ...DEFAULT_CONFIG, species: c.species, palette: presets[0][1] });
 			}}
-			className="w-full sm:w-[300px]"
+			className="w-full shrink-0 lg:w-[316px]"
 		>
 			<SegmentedControl
 				aria-label={t("species")}
