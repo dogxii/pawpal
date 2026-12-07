@@ -187,19 +187,18 @@ const dict = {
 	follow: ["跟随鼠标", "Follow cursor"],
 	random: ["随机", "Shuffle"],
 	takeHome: ["放到你的网站", "Use it"],
-	embed: ["嵌入", "Embed"],
 	aiPromptTab: ["给 AI", "For AI"],
 	aiPromptHint: [
-		"复制整段发给 Cursor、Claude Code、Codex 等 AI 编程工具，它会自动按你的项目框架接好。",
-		"Paste into Cursor, Claude Code, Codex, or any AI coding tool — it will wire it into your stack.",
+		"复制整段发给 Cursor、Claude Code、Codex 等 AI 工具，会自动把脚本下到本地并按框架接好。右键宠物可收起。",
+		"Paste into Cursor, Claude Code, or Codex — it downloads the script locally and wires it into your stack. Right-click pet to hide.",
 	],
 	aiPackStep1: [
-		"先下载配置文件交给 AI 或放到项目的 public/ 目录",
+		"先下载配置文件放到项目的 public/ 目录",
 		"Download the config file into your project's public/ folder first",
 	],
+	manualHtmlToggle: ["不用 AI？查看手动 HTML 代码", "Not using AI? Show manual HTML snippet"],
 	readme: ["README", "README"],
 	share: ["分享", "Share"],
-	export: ["导出", "Export"],
 	embedHint: [
 		"贴进 HTML 即可，效果和右下角这只一样。右键宠物可收起。",
 		"Paste into any HTML page — same as the corner pet. Right-click to hide.",
