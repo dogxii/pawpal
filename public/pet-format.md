@@ -26,8 +26,8 @@ A complete (tiny) example, a chick that only draws `sit`:
 ## Rules
 
 - **Poses** are arrays of rows, top to bottom: `sit` (required), `stand`, `run`, `sleep`. Optional extras: `sitWag`, `standWag` (tail-wag frames).
-- **Size**: at most 20 × 20. Every row in every pose has the same length and every pose has the same number of rows (shorter ones are padded at the top, so feet stay on the bottom row).
-- **Pixels**: `.` is transparent, `a`–`h` are `palette[0]`–`palette[7]`.
+- **Size**: at most 24 × 24. Every row in every pose has the same length and every pose has the same number of rows (shorter ones are padded at the top, so feet stay on the bottom row).
+- **Pixels**: `.` is transparent, `a`–`l` are `palette[0]`–`palette[11]`.
 - **Facing right**, feet on the last row. PawPal mirrors it when it turns around.
 - **`eye`**: the letter used only for the eyes. Mark it so the pet can blink and close its eyes when sleeping. Eyes 1–2 pixels.
 - **Missing poses are derived**: `stand` = `sit`, `run` = `stand` bobbing a pixel, `sleep` = `sit` with eyes closed, wag frames = their pose.

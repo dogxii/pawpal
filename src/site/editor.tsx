@@ -13,7 +13,7 @@ import { type Pose, SPECIES } from "@/engine/sprites";
 import { getConfig, patchConfig, useSlot } from "./config";
 import { useT } from "./i18n";
 
-const LETTERS = "abcdefgh";
+const LETTERS = "abcdefghijkl";
 const EDIT_POSES = ["sit", "stand", "run", "sleep"] as const;
 type EditPose = (typeof EDIT_POSES)[number];
 const BOARD = 276;

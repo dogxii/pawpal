@@ -12,9 +12,9 @@ import { POSES, type Pose, SPRITES, type Species } from "./sprites";
  * the pet can blink and squint.
  */
 
-export const CUSTOM_MAX = 20;
-export const CUSTOM_COLORS = 8;
-const LETTERS = "abcdefgh";
+export const CUSTOM_MAX = 24;
+export const CUSTOM_COLORS = 12;
+const LETTERS = "abcdefghijkl";
 const HEX = /^#[0-9a-f]{6}$/i;
 
 export interface CustomSprite {
@@ -164,7 +164,9 @@ export function customCells(
 
 const rle = (s: string) => s.replace(/(.)\1{2,}/g, (run, ch) => `${ch}${run.length}`);
 const unrle = (s: string) =>
-	s.replace(/([.a-h])(\d+)/g, (_, ch, n) => ch.repeat(Math.min(400, Number(n))));
+	s.replace(/([.a-l])(\d+)/g, (_, ch, n) =>
+		ch.repeat(Math.min(CUSTOM_MAX * CUSTOM_MAX, Number(n))),
+	);
 
 /** palette~eye~width~<pose index><rle rows>~… */
 export function encodeCustom(cs: CustomSprite): string {

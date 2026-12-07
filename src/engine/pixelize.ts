@@ -1,6 +1,6 @@
 import { CUSTOM_COLORS, CUSTOM_MAX, type CustomSprite, normalizeCustom } from "./custom";
 
-const LETTERS = "abcdefgh";
+const LETTERS = "abcdefghijkl";
 
 type RGB = [number, number, number];
 

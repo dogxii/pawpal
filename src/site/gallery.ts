@@ -11,7 +11,14 @@ function make(
 	id: string,
 	name: [string, string],
 	bark: [string, string],
-	raw: { palette: string[]; eye: string; sit: string[]; sleep?: string[] },
+	raw: {
+		palette: string[];
+		eye: string;
+		sit: string[];
+		stand?: string[];
+		run?: string[];
+		sleep?: string[];
+	},
 ): GalleryItem {
 	const sprite = normalizeCustom(raw);
 	if (!sprite) throw new Error(`Invalid gallery sprite: ${id}`);
@@ -20,6 +27,83 @@ function make(
 
 /** Curated pixel characters (facing right, feet on bottom row, marked eye for blinking). */
 export const GALLERY: GalleryItem[] = [
+	make("blue-hammy", ["蓝仓鼠", "Blue Hammy"], ["吱!", "Squeak!"], {
+		// a outline, b sky blue body, c eye white & teeth, d pupil, e peach nose/feet
+		palette: ["#1f2a33", "#8fd8ea", "#ffffff", "#111111", "#f2d3b0"],
+		eye: "d",
+		sit: [
+			"................",
+			"...aa.....aa....",
+			"..abaaaaaaaba...",
+			"..abbbbbbbbbba..",
+			".abbbcccbcccbba.",
+			".abbbccdbccdbba.",
+			".abbbcccbcccbba.",
+			".abbbbbbbaabbba.",
+			".abbbbbbeeeebba.",
+			".abbbbbbbccbbba.",
+			".abbbbbbbbbbbba.",
+			".abbabbbbbbabba.",
+			".abbbbbbbbbbbba.",
+			".abbbbbbbbbbbba.",
+			"..abbbbbbbbbaeea",
+			"...aaaaaaaaaaaa.",
+		],
+		stand: [
+			"...aa.....aa....",
+			"..abaaaaaaaba...",
+			"..abbbbbbbbbba..",
+			".abbbcccbcccbba.",
+			".abbbccdbccdbba.",
+			".abbbcccbcccbba.",
+			".abbbbbbbaabbba.",
+			".abbbbbbeeeebba.",
+			".abbbbbbbccbbba.",
+			".abbbbbbbbbbbba.",
+			".abbabbbbbbabba.",
+			".abbbbbbbbbbbba.",
+			".abbbbbbbbbbbba.",
+			"..abbbbbbbbbba..",
+			"...aeeaaaaeea...",
+			"...aaaa..aaaa...",
+		],
+		run: [
+			"...aa.....aa....",
+			"..abaaaaaaaba...",
+			"..abbbbbbbbbba..",
+			".abbbcccbcccbba.",
+			".abbbccdbccdbba.",
+			".abbbcccbcccbba.",
+			".abbbbbbbaabbba.",
+			".abbbbbbeeeebba.",
+			".abbbbbbbccbbba.",
+			".abbbbbbbbbbbba.",
+			".abbabbbbbbabba.",
+			".abbbbbbbbbbbba.",
+			".abbbbbbbbbbbba.",
+			"..abbbbbbbbbba..",
+			".aeeaaaaaaaaeea.",
+			".aaaa......aaaa.",
+		],
+		sleep: [
+			"................",
+			"................",
+			"................",
+			"................",
+			"................",
+			"................",
+			"................",
+			"................",
+			".........aa..aa.",
+			"..aaaaaaaabaaba.",
+			".abbbbbbbbbbbbba",
+			"abbbbbbbaaabaaba",
+			"abbbbbbbbbbbaaba",
+			"abbbbbbbbbbeeeea",
+			"abbbbbbbbbbbccba",
+			".aaaaaaaaaaaaaa.",
+		],
+	}),
 	make("capybara", ["水豚", "Capybara"], ["嗯…", "hmm…"], {
 		// a body, b shadow/nose, c eye, d tangerine, e leaf
 		palette: ["#b8875a", "#7d5434", "#231914", "#f97316", "#4caf50"],

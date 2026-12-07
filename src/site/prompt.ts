@@ -18,8 +18,8 @@ Answer with ONE JSON object and nothing else:
 
 Rules:
 - Each pose is an array of rows, top to bottom. Every row in every pose has the same length; every pose has the same number of rows.
-- At most 20 columns and 20 rows. 16 wide by 12–16 tall works well.
-- "." is transparent. "a" is palette[0], "b" is palette[1], … up to "h" (8 colors max).
+- At most 24 columns and 24 rows. 16 wide by 12–16 tall works well.
+- "." is transparent. "a" is palette[0], "b" is palette[1], … up to "l" (12 colors max).
 - Face RIGHT. Feet (or the bottom of the body) on the LAST row.
 - "eye" is the letter used for the eyes and NOTHING else, so the pet can blink. Eyes are 1–2 pixels.
 - sit: resting, facing right. stand: alert, on its feet. run: mid-stride, legs apart. sleep: lying down or curled up, eyes closed (draw closed eyes with another color).

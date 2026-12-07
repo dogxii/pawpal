@@ -127,7 +127,7 @@ export function PhotoDraw() {
 							<span className="w-14 shrink-0 text-fg-2">{t("photoGrid")}</span>
 							<Slider
 								min={10}
-								max={20}
+								max={24}
 								step={1}
 								value={[size]}
 								onValueChange={([v]) => setSize(v)}
@@ -141,7 +141,7 @@ export function PhotoDraw() {
 							<span className="w-14 shrink-0 text-fg-2">{t("colors")}</span>
 							<Slider
 								min={2}
-								max={8}
+								max={12}
 								step={1}
 								value={[colors]}
 								onValueChange={([v]) => setColors(v)}
