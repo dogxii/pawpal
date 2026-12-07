@@ -1,7 +1,9 @@
 import { type CustomSprite, customCells, customRows, decodeCustom, encodeCustom } from "./custom";
+import type { PetPack } from "./pack";
 import { POSES, type Pose, SPRITES, type Species } from "./sprites";
 
 export type { CustomSprite } from "./custom";
+export type { PetPack } from "./pack";
 
 export interface Palette {
 	body: string;
@@ -25,10 +27,12 @@ export interface PetConfig {
 	size: number;
 	/** Any character, drawn by hand or by an AI. Replaces species/palette/accessory when set. */
 	custom?: CustomSprite | null;
+	/** High-resolution PNG sprite-sheet pack (.pawpal.json). Replaces grid sprites when set. */
+	pack?: PetPack | null;
 }
 
 /** What it takes to draw a pet. */
-export type Look = Pick<PetConfig, "species" | "palette" | "accessory" | "custom">;
+export type Look = Pick<PetConfig, "species" | "palette" | "accessory" | "custom" | "pack">;
 
 export const PRESETS: Record<Species, Record<string, Palette>> = {
 	dog: {
@@ -67,8 +71,11 @@ export const DEFAULT_BARK: Record<Species, { zh: string; en: string }> = {
 };
 
 /** What it says when you poke it and it has no line of its own. */
-export function defaultBark(c: Pick<PetConfig, "species" | "custom">, lang: "zh" | "en"): string {
-	return c.custom ? (lang === "zh" ? "嗨~" : "Hi!") : DEFAULT_BARK[c.species][lang];
+export function defaultBark(
+	c: Pick<PetConfig, "species" | "custom" | "pack">,
+	lang: "zh" | "en",
+): string {
+	return c.custom || c.pack ? (lang === "zh" ? "嗨~" : "Hi!") : DEFAULT_BARK[c.species][lang];
 }
 
 export const DEFAULT_CONFIG: PetConfig = {
@@ -80,6 +87,7 @@ export const DEFAULT_CONFIG: PetConfig = {
 	follow: false,
 	size: 3,
 	custom: null,
+	pack: null,
 };
 
 /* ---------- accessories ---------- */
@@ -315,6 +323,7 @@ export function decodeConfig(code: string | null | undefined): PetConfig | null 
 			name: String(name ?? "").slice(0, 24),
 			bark: String(bark ?? "").slice(0, 24),
 			custom: decodeCustom(custom),
+			pack: null,
 		};
 	} catch {
 		return null;

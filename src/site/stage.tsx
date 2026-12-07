@@ -20,6 +20,7 @@ export function shuffle() {
 			palette: pick(Object.values(PRESETS[species])),
 			accessory: Math.random() < 0.7 ? pick(ACCESSORIES.slice(1)) : "none",
 			custom: null,
+			pack: null,
 		};
 	} while (
 		next.species === c.species &&

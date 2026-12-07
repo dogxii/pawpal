@@ -1,6 +1,7 @@
 import {
 	Button,
 	cn,
+	Input,
 	SegmentedControl,
 	Switch,
 	Tabs,
@@ -15,7 +16,14 @@ import { badgeSVG } from "@/engine/badge";
 import { encodeConfig, type Palette, type PetConfig, PRESETS } from "@/engine/model";
 import { POSES } from "@/engine/sprites";
 import { shareUrl, useConfig } from "./config";
-import { exportAvatar, exportSheet, svgString } from "./export";
+import {
+	exportAvatar,
+	exportPackJson,
+	exportPackSheet,
+	exportSheet,
+	slugName,
+	svgString,
+} from "./export";
 import { useT } from "./i18n";
 import { Sprite } from "./sprite";
 
@@ -118,14 +126,20 @@ function Code({ children }: { children: string }) {
 export function TakeHome() {
 	const t = useT();
 	const c = useConfig();
+	const isPack = Boolean(c.pack);
+	const [tab, setTab] = React.useState("embed");
 	const [side, setSide] = React.useState<"right" | "left">("right");
 	const [hideMobile, setHideMobile] = React.useState(false);
 	const [badgeScale, setBadgeScale] = React.useState<"3" | "4" | "6">("4");
+	const [hostedUrl, setHostedUrl] = React.useState("");
 
-	const code = encodeConfig(c);
+	const activeTab = isPack && (tab === "readme" || tab === "react") ? "embed" : tab;
+
+	const code = isPack ? "" : encodeConfig(c);
+	const packFile = `/${slugName(c)}.pawpal.json`;
 	const embedAttrs = [
 		`src="${ORIGIN}/embed.js"`,
-		`data-pet="${code}"`,
+		isPack ? `data-src="${packFile}"` : `data-pet="${code}"`,
 		side === "left" ? 'data-side="left"' : "",
 		hideMobile ? "data-hide-mobile" : "",
 		"defer",
@@ -138,25 +152,39 @@ export function TakeHome() {
 	const badge = `[![${c.name || "PawPal"}](${ORIGIN}/pet.svg?p=${code}${scaleParam})](${ORIGIN}/?p=${code})`;
 	const preview = React.useMemo(
 		() =>
-			`data:image/svg+xml;charset=utf-8,${encodeURIComponent(
-				badgeSVG(c, { scale: Number(badgeScale) }),
-			)}`,
-		[c, badgeScale],
+			isPack
+				? ""
+				: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+						badgeSVG(c, { scale: Number(badgeScale) }),
+					)}`,
+		[c, badgeScale, isPack],
 	);
+
+	const hostedShare =
+		hostedUrl.trim() && /^https?:\/\//i.test(hostedUrl.trim())
+			? `${ORIGIN}/?src=${encodeURIComponent(hostedUrl.trim())}`
+			: "";
 
 	return (
 		<section className="mx-auto w-full max-w-[720px]">
 			<h2 className="mb-5 text-center font-semibold text-[22px] tracking-tight">{t("takeHome")}</h2>
-			<Tabs defaultValue="embed" className="flex flex-col items-center gap-5">
+			<Tabs value={activeTab} onValueChange={setTab} className="flex flex-col items-center gap-5">
 				<TabsList variant="pill">
 					<TabsTrigger value="embed">{t("embed")}</TabsTrigger>
-					<TabsTrigger value="readme">{t("readme")}</TabsTrigger>
+					{!isPack && <TabsTrigger value="readme">{t("readme")}</TabsTrigger>}
 					<TabsTrigger value="share">{t("share")}</TabsTrigger>
 					<TabsTrigger value="export">{t("export")}</TabsTrigger>
-					<TabsTrigger value="react">React</TabsTrigger>
+					{!isPack && <TabsTrigger value="react">React</TabsTrigger>}
 				</TabsList>
 
 				<TabsContent value="embed" className="w-full space-y-3">
+					{isPack && (
+						<div className="flex justify-center pb-1">
+							<Button variant="primary" onClick={() => exportPackJson(c)}>
+								<Download /> {t("downloadPack")}
+							</Button>
+						</div>
+					)}
 					<Code>{embed}</Code>
 					<div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-1 text-[13px] text-fg-2">
 						<div className="flex items-center gap-2">
@@ -183,52 +211,87 @@ export function TakeHome() {
 							/>
 						</div>
 					</div>
-					<p className="text-center text-[13px] text-fg-3">{t("embedHint")}</p>
+					<p className="text-center text-[13px] text-fg-3">
+						{isPack ? t("packEmbedHint") : t("embedHint")}
+					</p>
 				</TabsContent>
 
-				<TabsContent value="readme" className="flex w-full flex-col items-center gap-4">
-					<div className="grid h-[128px] w-full max-w-[360px] place-items-center rounded-2xl bg-stage">
-						<img
-							src={preview}
-							alt=""
-							className="max-h-[104px]"
-							style={{ imageRendering: "pixelated" }}
-						/>
-					</div>
-					<div className="flex items-center gap-2 text-[13px] text-fg-2">
-						<span>{t("size")}</span>
-						<SegmentedControl
-							size="sm"
-							aria-label={t("size")}
-							value={badgeScale}
-							onValueChange={setBadgeScale}
-							options={[
-								{ value: "3", label: "3×" },
-								{ value: "4", label: "4×" },
-								{ value: "6", label: "6×" },
-							]}
-						/>
-					</div>
-					<div className="w-full">
-						<Code>{badge}</Code>
-					</div>
-					<p className="text-center text-[13px] text-fg-3">{t("readmeHint")}</p>
-				</TabsContent>
+				{!isPack && (
+					<TabsContent value="readme" className="flex w-full flex-col items-center gap-4">
+						<div className="grid h-[128px] w-full max-w-[360px] place-items-center rounded-2xl bg-stage">
+							<img
+								src={preview}
+								alt=""
+								className="max-h-[104px]"
+								style={{ imageRendering: "pixelated" }}
+							/>
+						</div>
+						<div className="flex items-center gap-2 text-[13px] text-fg-2">
+							<span>{t("size")}</span>
+							<SegmentedControl
+								size="sm"
+								aria-label={t("size")}
+								value={badgeScale}
+								onValueChange={setBadgeScale}
+								options={[
+									{ value: "3", label: "3×" },
+									{ value: "4", label: "4×" },
+									{ value: "6", label: "6×" },
+								]}
+							/>
+						</div>
+						<div className="w-full">
+							<Code>{badge}</Code>
+						</div>
+						<p className="text-center text-[13px] text-fg-3">{t("readmeHint")}</p>
+					</TabsContent>
+				)}
 
 				<TabsContent value="share" className="flex w-full flex-col items-center gap-4">
 					<div className="grid h-[120px] w-full max-w-[360px] place-items-center rounded-2xl bg-stage">
 						<Sprite config={c} pose="sit" scale={5} />
 					</div>
-					<Button
-						variant="primary"
-						onClick={async () => {
-							if (await copyText(shareUrl(c))) toast.success(t("linkCopied"));
-							else toast.error(t("copyFailed"));
-						}}
-					>
-						<Link2 /> {t("copyLink")}
-					</Button>
-					<p className="text-center text-[13px] text-fg-3">{t("shareHint")}</p>
+					{isPack ? (
+						<div className="flex w-full max-w-[480px] flex-col items-center gap-3">
+							<Button variant="primary" onClick={() => exportPackJson(c)}>
+								<Download /> {t("downloadPack")}
+							</Button>
+							<div className="flex w-full gap-2">
+								<Input
+									value={hostedUrl}
+									onChange={(e) => setHostedUrl(e.target.value)}
+									placeholder="https://raw.githubusercontent.com/…/pet.pawpal.json"
+									aria-label={t("packHostedUrl")}
+								/>
+								<Button
+									variant="surface"
+									disabled={!hostedShare}
+									className="shrink-0"
+									onClick={async () => {
+										if (hostedShare && (await copyText(hostedShare)))
+											toast.success(t("linkCopied"));
+										else toast.error(t("copyFailed"));
+									}}
+								>
+									<Link2 /> {t("copyLink")}
+								</Button>
+							</div>
+							<p className="text-center text-[13px] text-fg-3">{t("packShareHint")}</p>
+						</div>
+					) : (
+						<>
+							<Button
+								variant="primary"
+								onClick={async () => {
+									if (await copyText(shareUrl(c))) toast.success(t("linkCopied"));
+									else toast.error(t("copyFailed"));
+								}}
+							>
+								<Link2 /> {t("copyLink")}
+							</Button>
+							<p className="text-center text-[13px] text-fg-3">{t("shareHint")}</p>
+						</>
+					)}
 				</TabsContent>
 
 				<TabsContent value="export" className="flex w-full flex-col items-center gap-5">
@@ -238,37 +301,52 @@ export function TakeHome() {
 						))}
 					</div>
 					<div className="flex flex-wrap justify-center gap-2">
-						<Button variant="surface" onClick={() => exportAvatar(c)}>
-							<Download /> {t("png")}
-						</Button>
-						<Button variant="surface" onClick={() => exportSheet(c)}>
-							<Grid3x3 /> {t("sheet")}
-						</Button>
-						<Button
-							variant="surface"
-							onClick={async () => {
-								if (await copyText(svgString(c))) toast.success(t("copied"));
-								else toast.error(t("copyFailed"));
-							}}
-						>
-							<Copy /> {t("svg")}
-						</Button>
+						{isPack ? (
+							<>
+								<Button variant="primary" onClick={() => exportPackJson(c)}>
+									<Download /> {t("downloadPack")}
+								</Button>
+								<Button variant="surface" onClick={() => void exportPackSheet(c)}>
+									<Grid3x3 /> {t("packDownloadSheet")}
+								</Button>
+							</>
+						) : (
+							<>
+								<Button variant="surface" onClick={() => exportAvatar(c)}>
+									<Download /> {t("png")}
+								</Button>
+								<Button variant="surface" onClick={() => exportSheet(c)}>
+									<Grid3x3 /> {t("sheet")}
+								</Button>
+								<Button
+									variant="surface"
+									onClick={async () => {
+										if (await copyText(svgString(c))) toast.success(t("copied"));
+										else toast.error(t("copyFailed"));
+									}}
+								>
+									<Copy /> {t("svg")}
+								</Button>
+							</>
+						)}
 					</div>
 				</TabsContent>
 
-				<TabsContent value="react" className="w-full space-y-3">
-					<Code>{reactSnippet(c)}</Code>
-					<p className="text-center text-[13px] text-fg-3">
-						{t("reactHint")}{" "}
-						<a
-							href="https://ui.dogxi.me/docs/pixel-pup"
-							className="inline-flex items-center text-fg-2 underline decoration-fg-3/50 underline-offset-4 hover:text-fg"
-						>
-							PawKit
-							<ArrowUpRight className="size-3" />
-						</a>
-					</p>
-				</TabsContent>
+				{!isPack && (
+					<TabsContent value="react" className="w-full space-y-3">
+						<Code>{reactSnippet(c)}</Code>
+						<p className="text-center text-[13px] text-fg-3">
+							{t("reactHint")}{" "}
+							<a
+								href="https://ui.dogxi.me/docs/pixel-pup"
+								className="inline-flex items-center text-fg-2 underline decoration-fg-3/50 underline-offset-4 hover:text-fg"
+							>
+								PawKit
+								<ArrowUpRight className="size-3" />
+							</a>
+						</p>
+					</TabsContent>
+				)}
 			</Tabs>
 		</section>
 	);

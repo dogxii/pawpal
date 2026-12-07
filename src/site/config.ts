@@ -1,5 +1,6 @@
 import { type CustomSprite, decodeCustom } from "@/engine/custom";
 import { DEFAULT_CONFIG, decodeConfig, encodeConfig, type PetConfig } from "@/engine/model";
+import { type PetPack, parsePackFile } from "@/engine/pack";
 import { createStore, useStore } from "./store";
 
 const KEY = "pawpal-config";
@@ -36,6 +37,23 @@ const start = load();
 const store = createStore(start.config);
 /** Opened from someone's share link and not edited yet. */
 const shared = createStore(start.shared);
+/** Last high-res pack loaded in this session, so switching tabs doesn't lose it. */
+let savedPack: PetPack | null = null;
+
+// Support opening a hosted `.pawpal.json` directly via `/?src=https://…`.
+const initialSrc = new URLSearchParams(location.search).get("src");
+if (initialSrc && /^https?:\/\//i.test(initialSrc)) {
+	fetch(initialSrc)
+		.then((res) => (res.ok ? res.json() : null))
+		.then((json) => {
+			const parsed = parsePackFile(json, initialSrc);
+			if (!parsed) return;
+			savedPack = parsed.pack;
+			store.set({ ...DEFAULT_CONFIG, ...parsed });
+			shared.set(true);
+		})
+		.catch(() => {});
+}
 
 /* ---------- the shelf: every custom pet drawn here, each saved on its own ---------- */
 
@@ -84,6 +102,11 @@ export const useSlot = () => useStore(slot);
 
 let urlTimer = 0;
 function persist(c: PetConfig) {
+	if (c.pack) {
+		savedPack = c.pack;
+		clearTimeout(urlTimer);
+		return;
+	}
 	const code = encodeConfig(c);
 	write(KEY, code);
 	if (c.custom) {
@@ -101,6 +124,23 @@ function persist(c: PetConfig) {
 	urlTimer = window.setTimeout(() => {
 		history.replaceState(null, "", `?p=${code}`);
 	}, 250);
+}
+
+export const getSavedPack = () => savedPack;
+
+export function applyPack(
+	pack: PetPack,
+	extra?: { name?: string; bark?: string; follow?: boolean },
+) {
+	savedPack = pack;
+	patchConfig({
+		pack,
+		custom: null,
+		accessory: "none",
+		...(extra?.name !== undefined ? { name: extra.name } : {}),
+		...(extra?.bark !== undefined ? { bark: extra.bark } : {}),
+		...(extra?.follow !== undefined ? { follow: extra.follow } : {}),
+	});
 }
 
 export const useConfig = () => useStore(store);
@@ -131,6 +171,7 @@ export function addCustom(custom: CustomSprite, extra?: { name?: string; bark?: 
 	slot.set(null);
 	patchConfig({
 		custom,
+		pack: null,
 		accessory: "none",
 		name: extra?.name ?? "",
 		bark: extra?.bark ?? "",

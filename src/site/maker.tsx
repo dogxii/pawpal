@@ -8,6 +8,7 @@ import {
 	TunerSection,
 	TunerToggle,
 } from "@pawkit/ui";
+import * as React from "react";
 import { customFrom } from "@/engine/custom";
 import {
 	ACCESSORIES,
@@ -19,10 +20,11 @@ import {
 } from "@/engine/model";
 import type { Species } from "@/engine/sprites";
 import { AiDraw } from "./ai-draw";
-import { addCustom, patchConfig, resumeCustom, setConfig, useConfig } from "./config";
+import { addCustom, getSavedPack, patchConfig, resumeCustom, setConfig, useConfig } from "./config";
 import { Editor } from "./editor";
 import { GALLERY } from "./gallery";
 import { useLang, useT } from "./i18n";
+import { PackMaker } from "./pack-maker";
 import { PhotoDraw } from "./photo-draw";
 import { Shelf } from "./shelf";
 import { Sprite } from "./sprite";
@@ -38,10 +40,14 @@ const same = (a: Palette, b: Palette) =>
 	a.eye === b.eye &&
 	a.nose === b.nose;
 
+type Mode = Species | "custom" | "pack";
+
 export function Maker() {
 	const t = useT();
 	const lang = useLang();
 	const c = useConfig();
+	const [packTab, setPackTab] = React.useState(Boolean(c.pack));
+	const mode: Mode = c.pack || packTab ? "pack" : c.custom ? "custom" : c.species;
 	const setColor = (k: keyof Palette) => (v: string) =>
 		patchConfig({ palette: { ...c.palette, [k]: v } });
 	const presets = Object.entries(PRESETS[c.species]);
@@ -49,27 +55,47 @@ export function Maker() {
 	return (
 		<Tuner
 			title={t("customize")}
-			onReset={() => setConfig({ ...DEFAULT_CONFIG, species: c.species, palette: presets[0][1] })}
+			onReset={() => {
+				setPackTab(false);
+				setConfig({ ...DEFAULT_CONFIG, species: c.species, palette: presets[0][1] });
+			}}
 			className="w-full sm:w-[300px]"
 		>
 			<SegmentedControl
 				aria-label={t("species")}
 				size="sm"
-				className="w-full [&>button]:flex-1"
-				value={c.custom ? "custom" : c.species}
-				onValueChange={(v: Species | "custom") =>
-					v === "custom"
-						? resumeCustom(() => customFrom(c.species, c.palette))
-						: patchConfig({ species: v, palette: Object.values(PRESETS[v])[0], custom: null })
-				}
+				className="w-full [&>button]:flex-1 [&>button]:px-1.5"
+				value={mode}
+				onValueChange={(v: Mode) => {
+					if (v === "pack") {
+						setPackTab(true);
+						const saved = getSavedPack();
+						if (saved && !c.pack) patchConfig({ pack: saved, custom: null });
+						return;
+					}
+					setPackTab(false);
+					if (v === "custom") {
+						resumeCustom(() => customFrom(c.species, c.palette));
+						return;
+					}
+					patchConfig({
+						species: v,
+						palette: Object.values(PRESETS[v])[0],
+						custom: null,
+						pack: null,
+					});
+				}}
 				options={[
 					{ value: "dog", label: t("dog") },
 					{ value: "cat", label: t("cat") },
 					{ value: "bunny", label: t("bunny") },
 					{ value: "custom", label: t("custom") },
+					{ value: "pack", label: t("pack") },
 				]}
 			/>
-			{c.custom ? (
+			{mode === "pack" ? (
+				<PackMaker />
+			) : c.custom ? (
 				<>
 					<Shelf />
 					<div className="flex gap-1.5">
@@ -175,17 +201,20 @@ export function Maker() {
 						className="h-auto rounded-none bg-transparent p-0 font-medium text-[13px] hover:bg-transparent focus-visible:bg-transparent focus-visible:shadow-none"
 					/>
 				</div>
-				<TunerNumber
-					label={t("size")}
-					value={c.size}
-					min={2}
-					max={6}
-					unit="×"
-					onChange={(size) => patchConfig({ size: Math.round(size) })}
-				/>
+				{!c.pack && (
+					<TunerNumber
+						label={t("size")}
+						value={c.size}
+						min={2}
+						max={6}
+						unit="×"
+						onChange={(size) => patchConfig({ size: Math.round(size) })}
+					/>
+				)}
 				<TunerToggle
 					label={t("follow")}
 					value={c.follow}
+					wide={Boolean(c.pack)}
 					onChange={(follow) => patchConfig({ follow })}
 				/>
 			</TunerSection>

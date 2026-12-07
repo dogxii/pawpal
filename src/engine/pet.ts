@@ -1,4 +1,5 @@
 import { defaultBark, encodeConfig, type PetConfig, spritePaths, spriteRows } from "./model";
+import { packDisplayHeight, packFrame } from "./pack";
 import type { Pose } from "./sprites";
 
 /*
@@ -39,6 +40,8 @@ const CSS = `
 .pawpal[data-flip] .pawpal-flip{transform:scaleX(-1)}
 .pawpal[data-roll] .pawpal-flip{scale:1 -1;translate:0 var(--pawpal-roll,0)}
 .pawpal svg{display:block}
+.pawpal-sheet{display:block;overflow:hidden}
+.pawpal-sheet>img{display:block;height:100%;max-width:none;user-select:none}
 .pawpal-zz{position:absolute;top:-10px;right:0;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#a1a1a6;animation:pawpal-zz 2.4s ease-in-out infinite}
 .pawpal-bubble{position:absolute;bottom:calc(100% + 6px);left:50%;white-space:nowrap;border-radius:999px;padding:3px 7px;font:600 11px/1.2 ui-sans-serif,system-ui,-apple-system,"PingFang SC",sans-serif;background:#fff;color:#111113;box-shadow:0 0 0 .5px rgb(0 0 0/.06),0 6px 16px -4px rgb(0 0 0/.16);opacity:0;animation:pawpal-bark .9s cubic-bezier(.2,.8,.2,1) forwards}
 .pawpal-heart{position:absolute;bottom:70%;opacity:0;animation:pawpal-heart 1.1s cubic-bezier(.2,.8,.2,1) forwards}
@@ -89,6 +92,8 @@ export interface MountOptions {
 	menu?: boolean;
 	/** Base URL used for the PawPal attribution link. */
 	origin?: string;
+	/** Source URL when loaded via data-src (used for the PawPal attribution link). */
+	src?: string;
 	parent?: HTMLElement;
 }
 
@@ -164,6 +169,9 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 		trail: { x: number; y: number; t: number }[];
 	} | null = null;
 	let lastSvg = "";
+	let sheetBox: HTMLSpanElement | null = null;
+	let sheetImg: HTMLImageElement | null = null;
+	let lastSheet = "";
 	const timers = {
 		sleep: 0,
 		blink: 0,
@@ -187,6 +195,12 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 	const busy = () => dragging || airborne || walking || dizzy || rolled;
 
 	const measure = () => {
+		if (cfg.pack) {
+			w = cfg.pack.displayWidth;
+			h = packDisplayHeight(cfg.pack, w);
+			el.style.setProperty("--pawpal-roll", "0px");
+			return;
+		}
 		const r = spritePaths(cfg, "sit");
 		w = r.width * cfg.size;
 		h = r.height * cfg.size;
@@ -241,13 +255,41 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 
 	const render = () => {
 		const shut = dizzy || (blink && mood !== "sleep");
-		const r = spritePaths(cfg, pose(), shut);
-		const svg = `<svg width="${r.width * cfg.size}" height="${r.height * cfg.size}" viewBox="0 ${-r.top} ${r.width} ${r.height}" shape-rendering="crispEdges" aria-hidden="true">${r.paths
-			.map((p) => `<path fill="${p.fill}" d="${p.d}"/>`)
-			.join("")}</svg>`;
-		if (svg !== lastSvg) {
-			flipEl.innerHTML = svg;
-			lastSvg = svg;
+		if (cfg.pack) {
+			if (!sheetBox || !sheetImg) {
+				flipEl.innerHTML = "";
+				lastSvg = "";
+				sheetBox = span("pawpal-sheet");
+				sheetImg = document.createElement("img");
+				sheetImg.alt = "";
+				sheetImg.draggable = false;
+				sheetBox.append(sheetImg);
+				flipEl.append(sheetBox);
+			}
+			const frame = packFrame(cfg.pack, pose(), shut);
+			sheetBox.style.width = `${w}px`;
+			sheetBox.style.height = `${h}px`;
+			if (cfg.pack.sheet !== lastSheet) {
+				sheetImg.src = cfg.pack.sheet;
+				lastSheet = cfg.pack.sheet;
+			}
+			sheetImg.style.width = `${w * cfg.pack.frames}px`;
+			sheetImg.style.imageRendering = cfg.pack.pixelated ? "pixelated" : "auto";
+			sheetImg.style.translate = `${-frame * w}px 0`;
+		} else {
+			if (sheetBox) {
+				sheetBox = null;
+				sheetImg = null;
+				lastSheet = "";
+			}
+			const r = spritePaths(cfg, pose(), shut);
+			const svg = `<svg width="${r.width * cfg.size}" height="${r.height * cfg.size}" viewBox="0 ${-r.top} ${r.width} ${r.height}" shape-rendering="crispEdges" aria-hidden="true">${r.paths
+				.map((p) => `<path fill="${p.fill}" d="${p.d}"/>`)
+				.join("")}</svg>`;
+			if (svg !== lastSvg) {
+				flipEl.innerHTML = svg;
+				lastSvg = svg;
+			}
 		}
 		el.toggleAttribute("data-flip", flip);
 		el.toggleAttribute("data-drag", dragging);
@@ -268,13 +310,14 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 			s.innerHTML = STAR + STAR;
 			el.appendChild(s);
 		} else if (!dizzy) stars?.remove();
-		const kind = cfg.custom
-			? "pet"
-			: cfg.species === "cat"
-				? "cat"
-				: cfg.species === "bunny"
-					? "bunny"
-					: "pup";
+		const kind =
+			cfg.custom || cfg.pack
+				? "pet"
+				: cfg.species === "cat"
+					? "cat"
+					: cfg.species === "bunny"
+						? "bunny"
+						: "pup";
 		el.setAttribute("aria-label", cfg.name ? `${cfg.name}, pixel ${kind}` : `Pixel ${kind}`);
 	};
 
@@ -794,7 +837,11 @@ export function mountPet(initial: PetConfig, options: MountOptions = {}): PetHan
 		hideBtn.textContent = lang === "zh" ? "暂时收起" : "Hide for now";
 		hideBtn.addEventListener("click", () => destroy());
 		const link = document.createElement("a");
-		link.href = `${origin}/?p=${encodeConfig(cfg)}`;
+		link.href = cfg.pack
+			? options.src && /^https?:\/\//i.test(options.src)
+				? `${origin}/?src=${encodeURIComponent(options.src)}`
+				: origin
+			: `${origin}/?p=${encodeConfig(cfg)}`;
 		link.target = "_blank";
 		link.rel = "noopener noreferrer";
 		link.setAttribute("role", "menuitem");

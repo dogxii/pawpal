@@ -1,4 +1,6 @@
+import { cn } from "@pawkit/ui";
 import { type Look, spritePaths } from "@/engine/model";
+import { packDisplayHeight, packFrame } from "@/engine/pack";
 import type { Pose } from "@/engine/sprites";
 
 export function Sprite({
@@ -14,6 +16,33 @@ export function Sprite({
 	blink?: boolean;
 	className?: string;
 }) {
+	if (config.pack) {
+		const p = config.pack;
+		const w = Math.max(16, Math.round(16 * scale));
+		const h = packDisplayHeight(p, w);
+		const frame = packFrame(p, pose, blink);
+		return (
+			<span
+				aria-hidden
+				className={cn("block overflow-hidden", className)}
+				style={{ width: w, height: h }}
+			>
+				<img
+					src={p.sheet}
+					alt=""
+					draggable={false}
+					style={{
+						display: "block",
+						width: w * p.frames,
+						height: h,
+						maxWidth: "none",
+						imageRendering: p.pixelated ? "pixelated" : "auto",
+						translate: `${-frame * w}px 0`,
+					}}
+				/>
+			</span>
+		);
+	}
 	const r = spritePaths(config, pose, blink);
 	return (
 		<svg

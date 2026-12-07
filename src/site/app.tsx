@@ -1,9 +1,10 @@
-import { Button, Toaster } from "@pawkit/ui";
+import { Button, Toaster, toast } from "@pawkit/ui";
 import { Languages, Moon, Sun } from "lucide-react";
 import * as React from "react";
 import { DEFAULT_CONFIG } from "@/engine/model";
+import { parsePackFile } from "@/engine/pack";
 import { mountPet, type PetHandle } from "@/engine/pet";
-import { getConfig, setConfig, useConfig, useShared } from "./config";
+import { applyPack, getConfig, setConfig, useConfig, useShared } from "./config";
 import { getLang, setLang, useLang, useT } from "./i18n";
 import { GithubMark } from "./logo";
 import { Maker } from "./maker";
@@ -96,6 +97,37 @@ function Hero() {
 
 export function App() {
 	const t = useT();
+	const tRef = React.useRef(t);
+	tRef.current = t;
+	// Dropping a `.pawpal.json` anywhere on the page loads it right away.
+	React.useEffect(() => {
+		const onDragOver = (e: DragEvent) => {
+			if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
+		};
+		const onDrop = async (e: DragEvent) => {
+			const file = e.dataTransfer?.files?.[0];
+			if (!file?.name.toLowerCase().endsWith(".json")) return;
+			e.preventDefault();
+			try {
+				const parsed = parsePackFile(JSON.parse(await file.text()));
+				if (!parsed) return toast.error(tRef.current("packBadJson"));
+				applyPack(parsed.pack, {
+					name: parsed.name,
+					bark: parsed.bark,
+					follow: parsed.follow,
+				});
+				toast.success(tRef.current("packImported"));
+			} catch {
+				toast.error(tRef.current("packBadJson"));
+			}
+		};
+		window.addEventListener("dragover", onDragOver);
+		window.addEventListener("drop", onDrop);
+		return () => {
+			window.removeEventListener("dragover", onDragOver);
+			window.removeEventListener("drop", onDrop);
+		};
+	}, []);
 	return (
 		<>
 			<Header />
