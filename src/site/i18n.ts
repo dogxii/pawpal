@@ -188,6 +188,15 @@ const dict = {
 	random: ["随机", "Shuffle"],
 	takeHome: ["放到你的网站", "Use it"],
 	embed: ["嵌入", "Embed"],
+	aiPromptTab: ["给 AI", "For AI"],
+	aiPromptHint: [
+		"复制整段发给 Cursor、Claude Code、Codex 等 AI 编程工具，它会自动按你的项目框架接好。",
+		"Paste into Cursor, Claude Code, Codex, or any AI coding tool — it will wire it into your stack.",
+	],
+	aiPackStep1: [
+		"先下载配置文件交给 AI 或放到项目的 public/ 目录",
+		"Download the config file into your project's public/ folder first",
+	],
 	readme: ["README", "README"],
 	share: ["分享", "Share"],
 	export: ["导出", "Export"],
@@ -216,7 +225,20 @@ const dict = {
 	png: ["PNG 头像", "PNG avatar"],
 	sheet: ["Sprite sheet", "Sprite sheet"],
 	svg: ["复制 SVG", "Copy SVG"],
-	reactHint: ["React 项目可直接用组件版：", "Using React? Use the component in"],
+	reactFull: ["完整版 (embed.js)", "Full (embed.js)"],
+	reactLite: ["轻量组件 (@pawkit/ui)", "Lite (@pawkit/ui)"],
+	reactFullHint: [
+		"保留当前宠物的全部外观、配饰、高清图片包与抛掷互动；StrictMode 下不会重复挂载。",
+		"Keeps your exact pet, accessories, image packs, and throw physics. Safe in React StrictMode.",
+	],
+	reactLiteHint: [
+		"PawKit 的 <PixelPup /> 是轻量原生 React 组件（仅支持基础小狗/小猫，不含配饰、自定义像素与抛掷物理）：",
+		"PawKit's <PixelPup /> is a lightweight React component (basic dog/cat only — no accessories, custom sprites, or throw physics):",
+	],
+	reactLiteNote: [
+		"只需轻量原生小狗/小猫组件？见",
+		"Only need a lightweight dog/cat component? See",
+	],
 	footer: ["PawKit", "PawKit"],
 	lang: ["English", "中文"],
 	theme: ["切换主题", "Toggle theme"],

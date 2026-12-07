@@ -24,7 +24,7 @@ import {
 	slugName,
 	svgString,
 } from "./export";
-import { useT } from "./i18n";
+import { useLang, useT } from "./i18n";
 import { Sprite } from "./sprite";
 
 export const ORIGIN = "https://pet.dogxi.me";
@@ -63,28 +63,96 @@ const samePalette = (a: Palette, b: Palette) =>
 
 const PAWKIT_PALETTES = new Set(["shiba", "cream", "cocoa", "husky", "midnight", "ginger"]);
 
-/** Build a ready-to-paste <PixelPup /> snippet reflecting the current dog or cat config. */
-function reactSnippet(c: PetConfig) {
+/** True only when the pet can be represented faithfully by PawKit's lightweight <PixelPup />. */
+function supportsPawKitLite(c: PetConfig) {
+	return (
+		!c.pack && !c.custom && (c.species === "dog" || c.species === "cat") && c.accessory === "none"
+	);
+}
+
+/** Build a ready-to-paste lightweight <PixelPup /> snippet for basic dog/cat configs. */
+function pawkitLiteSnippet(c: PetConfig) {
 	const species = c.species === "cat" ? "cat" : "dog";
 	const props: string[] = [];
 	if (species === "cat") props.push('species="cat"');
-	if (!c.custom && (c.species === "dog" || c.species === "cat")) {
-		const preset = Object.entries(PRESETS[species]).find(([, p]) => samePalette(p, c.palette))?.[0];
-		const defaultPreset = species === "cat" ? "ginger" : "shiba";
-		if (preset && PAWKIT_PALETTES.has(preset)) {
-			if (preset !== defaultPreset) props.push(`palette="${preset}"`);
-		} else {
-			const p = c.palette;
-			props.push(
-				`palette={{ body: "${p.body}", belly: "${p.belly}", ear: "${p.ear}", eye: "${p.eye}", nose: "${p.nose}" }}`,
-			);
-		}
+	const preset = Object.entries(PRESETS[species]).find(([, p]) => samePalette(p, c.palette))?.[0];
+	const defaultPreset = species === "cat" ? "ginger" : "shiba";
+	if (preset && PAWKIT_PALETTES.has(preset)) {
+		if (preset !== defaultPreset) props.push(`palette="${preset}"`);
+	} else {
+		const p = c.palette;
+		props.push(
+			`palette={{ body: "${p.body}", belly: "${p.belly}", ear: "${p.ear}", eye: "${p.eye}", nose: "${p.nose}" }}`,
+		);
 	}
 	if (c.bark) props.push(`bark=${JSON.stringify(c.bark)}`);
 	if (c.size !== 3) props.push(`size={${c.size}}`);
 	if (c.follow) props.push("follow");
 	const jsx = props.length ? `<PixelPup ${props.join(" ")} />` : "<PixelPup />";
 	return `npm i @pawkit/ui\n\nimport { PixelPup } from "@pawkit/ui";\n${jsx}`;
+}
+
+/** Build a StrictMode-safe React component that loads the full PawPal embed script. */
+function reactEmbedSnippet(opts: {
+	isPack: boolean;
+	code: string;
+	packFile: string;
+	side: "left" | "right";
+	hideMobile: boolean;
+}) {
+	const lines = [
+		'import { useEffect } from "react";',
+		"",
+		"export function PawPal() {",
+		"  useEffect(() => {",
+		'    if (document.getElementById("pawpal-embed")) return;',
+		'    const s = document.createElement("script");',
+		'    s.id = "pawpal-embed";',
+		`    s.src = "${ORIGIN}/embed.js";`,
+		opts.isPack ? `    s.dataset.src = "${opts.packFile}";` : `    s.dataset.pet = "${opts.code}";`,
+		...(opts.side === "left" ? ['    s.dataset.side = "left";'] : []),
+		...(opts.hideMobile ? ['    s.dataset.hideMobile = "";'] : []),
+		"    s.defer = true;",
+		"    document.body.appendChild(s);",
+		"  }, []);",
+		"  return null;",
+		"}",
+	];
+	return lines.join("\n");
+}
+
+/** Build a self-contained prompt for coding agents (Cursor, Claude Code, Codex, v0, etc.). */
+function llmPrompt(opts: { lang: "zh" | "en"; isPack: boolean; embed: string; packFile: string }) {
+	if (opts.lang === "zh") {
+		const packNote = opts.isPack
+			? `\n1. 确认 \`public${opts.packFile}\`（或当前框架对应的静态资源根目录）已放好我下载的 \`${opts.packFile.slice(1)}\` 文件，使其可通过 \`${opts.packFile}\` 访问。\n2. 将下面的脚本添加到网站的全局 HTML 入口：`
+			: "\n请将下面这只 PawPal 像素宠物脚本添加到我当前网站的全局页面入口中：";
+		return [
+			`帮我在当前网站项目里接入一只 PawPal 角落像素宠物。${packNote}`,
+			"",
+			"```html",
+			opts.embed,
+			"```",
+			"",
+			"接入要求：",
+			'- 根据当前项目框架选择合适的位置（纯 HTML / Vite / Astro / 静态博客放在根 HTML 模板；Next.js App Router 用 `next/script` 的 `strategy="afterInteractive"` 放在 `app/layout.tsx`；React/Vue SPA 在根组件挂载一次并加防重复判断，避免 StrictMode 或切页重复生成宠物）。',
+			"- 保持脚本属性完整，不要修改 `src` 和 `data-*` 参数，也不要影响现有样式与布局。",
+		].join("\n");
+	}
+	const packNote = opts.isPack
+		? `\n1. Make sure my downloaded \`${opts.packFile.slice(1)}\` file is placed in the static public folder (e.g. \`public${opts.packFile}\`) so it is served at \`${opts.packFile}\`.\n2. Add this script tag to the global site entry:`
+		: "\nAdd this PawPal corner pixel pet script to my site's global entry:";
+	return [
+		`Add a PawPal pixel pet to this website project.${packNote}`,
+		"",
+		"```html",
+		opts.embed,
+		"```",
+		"",
+		"Requirements:",
+		'- Pick the idiomatic integration for this repo (root HTML template for Vite/Astro/static sites; `next/script` with `strategy="afterInteractive"` in `app/layout.tsx` for Next.js App Router; or a single guarded script injection in SPA root so StrictMode/route changes never mount duplicates).',
+		"- Keep `src` and all `data-*` attributes intact and avoid affecting existing layout or styles.",
+	].join("\n");
 }
 
 function Code({ children }: { children: string }) {
@@ -125,15 +193,19 @@ function Code({ children }: { children: string }) {
 
 export function TakeHome() {
 	const t = useT();
+	const lang = useLang();
 	const c = useConfig();
 	const isPack = Boolean(c.pack);
+	const canUseLite = supportsPawKitLite(c);
 	const [tab, setTab] = React.useState("embed");
+	const [reactMode, setReactMode] = React.useState<"full" | "lite">("full");
 	const [side, setSide] = React.useState<"right" | "left">("right");
 	const [hideMobile, setHideMobile] = React.useState(false);
 	const [badgeScale, setBadgeScale] = React.useState<"3" | "4" | "6">("4");
 	const [hostedUrl, setHostedUrl] = React.useState("");
 
-	const activeTab = isPack && (tab === "readme" || tab === "react") ? "embed" : tab;
+	const activeTab = isPack && tab === "readme" ? "embed" : tab;
+	const effectiveReactMode = canUseLite ? reactMode : "full";
 
 	const code = isPack ? "" : encodeConfig(c);
 	const packFile = `/${slugName(c)}.pawpal.json`;
@@ -171,10 +243,11 @@ export function TakeHome() {
 			<Tabs value={activeTab} onValueChange={setTab} className="flex flex-col items-center gap-5">
 				<TabsList variant="pill">
 					<TabsTrigger value="embed">{t("embed")}</TabsTrigger>
+					<TabsTrigger value="ai">{t("aiPromptTab")}</TabsTrigger>
 					{!isPack && <TabsTrigger value="readme">{t("readme")}</TabsTrigger>}
 					<TabsTrigger value="share">{t("share")}</TabsTrigger>
 					<TabsTrigger value="export">{t("export")}</TabsTrigger>
-					{!isPack && <TabsTrigger value="react">React</TabsTrigger>}
+					<TabsTrigger value="react">React</TabsTrigger>
 				</TabsList>
 
 				<TabsContent value="embed" className="w-full space-y-3">
@@ -222,6 +295,19 @@ export function TakeHome() {
 					<p className="text-center text-[13px] text-fg-3">
 						{isPack ? t("packEmbedHint") : t("embedHint")}
 					</p>
+				</TabsContent>
+
+				<TabsContent value="ai" className="w-full space-y-3">
+					{isPack && (
+						<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-fill/60 px-4 py-3 text-[13px]">
+							<span className="text-fg-2">{t("aiPackStep1")}</span>
+							<Button variant="primary" size="sm" onClick={() => exportPackJson(c)}>
+								<Download /> {t("downloadPack")}
+							</Button>
+						</div>
+					)}
+					<Code>{llmPrompt({ lang, isPack, embed, packFile })}</Code>
+					<p className="text-center text-[13px] text-fg-3">{t("aiPromptHint")}</p>
 				</TabsContent>
 
 				{!isPack && (
@@ -346,21 +432,64 @@ export function TakeHome() {
 					</div>
 				</TabsContent>
 
-				{!isPack && (
-					<TabsContent value="react" className="w-full space-y-3">
-						<Code>{reactSnippet(c)}</Code>
-						<p className="text-center text-[13px] text-fg-3">
-							{t("reactHint")}{" "}
-							<a
-								href="https://ui.dogxi.me/docs/pixel-pup"
-								className="inline-flex items-center text-fg-2 underline decoration-fg-3/50 underline-offset-4 hover:text-fg"
-							>
-								PawKit
-								<ArrowUpRight className="size-3" />
-							</a>
-						</p>
-					</TabsContent>
-				)}
+				<TabsContent value="react" className="w-full space-y-3">
+					{canUseLite && (
+						<div className="flex justify-center">
+							<SegmentedControl
+								size="sm"
+								aria-label="React mode"
+								value={effectiveReactMode}
+								onValueChange={setReactMode}
+								options={[
+									{ value: "full", label: t("reactFull") },
+									{ value: "lite", label: t("reactLite") },
+								]}
+							/>
+						</div>
+					)}
+					{isPack && (
+						<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-fill/60 px-4 py-3 text-[13px]">
+							<span className="text-fg-2">1 · {t("packStep1")}</span>
+							<Button variant="primary" size="sm" onClick={() => exportPackJson(c)}>
+								<Download /> {t("downloadPack")}
+							</Button>
+						</div>
+					)}
+					<Code>
+						{effectiveReactMode === "lite"
+							? pawkitLiteSnippet(c)
+							: reactEmbedSnippet({ isPack, code, packFile, side, hideMobile })}
+					</Code>
+					<p className="text-center text-[13px] text-fg-3">
+						{effectiveReactMode === "lite" ? (
+							<>
+								{t("reactLiteHint")}{" "}
+								<a
+									href="https://ui.dogxi.me/docs/pixel-pup"
+									target="_blank"
+									rel="noopener noreferrer"
+									className="inline-flex items-center text-fg-2 underline decoration-fg-3/50 underline-offset-4 hover:text-fg"
+								>
+									PawKit
+									<ArrowUpRight className="size-3" />
+								</a>
+							</>
+						) : (
+							<>
+								{t("reactFullHint")}{" "}
+								<a
+									href="https://ui.dogxi.me/docs/pixel-pup"
+									target="_blank"
+									rel="noopener noreferrer"
+									className="inline-flex items-center text-fg-2 underline decoration-fg-3/50 underline-offset-4 hover:text-fg"
+								>
+									{t("reactLiteNote")} PawKit
+									<ArrowUpRight className="size-3" />
+								</a>
+							</>
+						)}
+					</p>
+				</TabsContent>
 			</Tabs>
 		</section>
 	);
