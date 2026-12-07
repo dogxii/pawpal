@@ -10,7 +10,7 @@ import {
 	TabsTrigger,
 	toast,
 } from "@pawkit/ui";
-import { ArrowUpRight, Check, Copy, Download, Grid3x3, Link2 } from "lucide-react";
+import { ArrowUpRight, Check, ChevronRight, Copy, Download, Grid3x3, Link2 } from "lucide-react";
 import * as React from "react";
 import { badgeSVG } from "@/engine/badge";
 import { encodeConfig, type Palette, type PetConfig, PRESETS } from "@/engine/model";
@@ -178,14 +178,22 @@ export function TakeHome() {
 				</TabsList>
 
 				<TabsContent value="embed" className="w-full space-y-3">
-					{isPack && (
-						<div className="flex justify-center pb-1">
-							<Button variant="primary" onClick={() => exportPackJson(c)}>
-								<Download /> {t("downloadPack")}
-							</Button>
+					{isPack ? (
+						<div className="space-y-3">
+							<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-fill/60 px-4 py-3 text-[13px]">
+								<span className="text-fg-2">1 · {t("packStep1")}</span>
+								<Button variant="primary" size="sm" onClick={() => exportPackJson(c)}>
+									<Download /> {t("downloadPack")}
+								</Button>
+							</div>
+							<div className="space-y-1.5">
+								<p className="px-1 text-[12px] text-fg-3">2 · {t("packStep2")}</p>
+								<Code>{embed}</Code>
+							</div>
 						</div>
+					) : (
+						<Code>{embed}</Code>
 					)}
-					<Code>{embed}</Code>
 					<div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-1 text-[13px] text-fg-2">
 						<div className="flex items-center gap-2">
 							<span>{t("corner")}</span>
@@ -252,31 +260,37 @@ export function TakeHome() {
 						<Sprite config={c} pose="sit" scale={5} />
 					</div>
 					{isPack ? (
-						<div className="flex w-full max-w-[480px] flex-col items-center gap-3">
+						<div className="flex w-full max-w-[460px] flex-col items-center gap-3">
 							<Button variant="primary" onClick={() => exportPackJson(c)}>
 								<Download /> {t("downloadPack")}
 							</Button>
-							<div className="flex w-full gap-2">
-								<Input
-									value={hostedUrl}
-									onChange={(e) => setHostedUrl(e.target.value)}
-									placeholder="https://raw.githubusercontent.com/…/pet.pawpal.json"
-									aria-label={t("packHostedUrl")}
-								/>
-								<Button
-									variant="surface"
-									disabled={!hostedShare}
-									className="shrink-0"
-									onClick={async () => {
-										if (hostedShare && (await copyText(hostedShare)))
-											toast.success(t("linkCopied"));
-										else toast.error(t("copyFailed"));
-									}}
-								>
-									<Link2 /> {t("copyLink")}
-								</Button>
-							</div>
 							<p className="text-center text-[13px] text-fg-3">{t("packShareHint")}</p>
+							<details className="group/host w-full rounded-xl bg-fill/50 px-3.5 py-2.5 text-[12.5px]">
+								<summary className="flex cursor-pointer list-none items-center gap-1 text-fg-2 hover:text-fg">
+									<ChevronRight className="size-3.5 transition-transform group-open/host:rotate-90" />
+									<span>{t("packHostedToggle")}</span>
+								</summary>
+								<div className="mt-2.5 flex gap-2">
+									<Input
+										value={hostedUrl}
+										onChange={(e) => setHostedUrl(e.target.value)}
+										placeholder="https://raw.githubusercontent.com/…/pet.pawpal.json"
+										aria-label={t("packHostedUrl")}
+									/>
+									<Button
+										variant="surface"
+										disabled={!hostedShare}
+										className="shrink-0"
+										onClick={async () => {
+											if (hostedShare && (await copyText(hostedShare)))
+												toast.success(t("linkCopied"));
+											else toast.error(t("copyFailed"));
+										}}
+									>
+										<Link2 /> {t("copyLink")}
+									</Button>
+								</div>
+							</details>
 						</div>
 					) : (
 						<>

@@ -99,12 +99,26 @@ export function App() {
 	const t = useT();
 	const tRef = React.useRef(t);
 	tRef.current = t;
+	const [dropActive, setDropActive] = React.useState(false);
 	// Dropping a `.pawpal.json` anywhere on the page loads it right away.
 	React.useEffect(() => {
+		let depth = 0;
+		const hasFiles = (e: DragEvent) => Boolean(e.dataTransfer?.types.includes("Files"));
+		const onDragEnter = (e: DragEvent) => {
+			if (!hasFiles(e) || document.querySelector('[role="dialog"]')) return;
+			depth++;
+			setDropActive(true);
+		};
 		const onDragOver = (e: DragEvent) => {
-			if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
+			if (hasFiles(e)) e.preventDefault();
+		};
+		const onDragLeave = () => {
+			depth = Math.max(0, depth - 1);
+			if (depth === 0) setDropActive(false);
 		};
 		const onDrop = async (e: DragEvent) => {
+			depth = 0;
+			setDropActive(false);
 			const file = e.dataTransfer?.files?.[0];
 			if (!file?.name.toLowerCase().endsWith(".json")) return;
 			e.preventDefault();
@@ -121,15 +135,26 @@ export function App() {
 				toast.error(tRef.current("packBadJson"));
 			}
 		};
+		window.addEventListener("dragenter", onDragEnter);
 		window.addEventListener("dragover", onDragOver);
+		window.addEventListener("dragleave", onDragLeave);
 		window.addEventListener("drop", onDrop);
 		return () => {
+			window.removeEventListener("dragenter", onDragEnter);
 			window.removeEventListener("dragover", onDragOver);
+			window.removeEventListener("dragleave", onDragLeave);
 			window.removeEventListener("drop", onDrop);
 		};
 	}, []);
 	return (
 		<>
+			{dropActive && (
+				<div className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-bg/70 backdrop-blur-sm">
+					<div className="rounded-2xl bg-surface px-6 py-4 font-medium text-[14px] text-fg shadow-float">
+						{t("dropPackOverlay")}
+					</div>
+				</div>
+			)}
 			<Header />
 			<main className="mx-auto max-w-[1080px] px-5 pb-20">
 				<Hero />

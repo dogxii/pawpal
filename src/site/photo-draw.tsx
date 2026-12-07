@@ -30,7 +30,7 @@ export function PhotoDraw() {
 	const [error, setError] = React.useState(false);
 	const inputRef = React.useRef<HTMLInputElement>(null);
 
-	const loadFile = (file?: File) => {
+	const loadFile = React.useCallback((file?: File | null) => {
 		if (!file?.type.startsWith("image/")) {
 			if (file) setError(true);
 			return;
@@ -41,14 +41,29 @@ export function PhotoDraw() {
 		image.onload = () => {
 			URL.revokeObjectURL(url);
 			setImg(image);
-			setFileName(file.name);
+			setFileName(file.name || "pasted-image.png");
 		};
 		image.onerror = () => {
 			URL.revokeObjectURL(url);
 			setError(true);
 		};
 		image.src = url;
-	};
+	}, []);
+
+	React.useEffect(() => {
+		if (!open) return;
+		const onPaste = (e: ClipboardEvent) => {
+			for (const item of e.clipboardData?.items ?? []) {
+				if (item.type.startsWith("image/")) {
+					e.preventDefault();
+					loadFile(item.getAsFile());
+					return;
+				}
+			}
+		};
+		window.addEventListener("paste", onPaste);
+		return () => window.removeEventListener("paste", onPaste);
+	}, [open, loadFile]);
 
 	const sprite: CustomSprite | null = React.useMemo(
 		() => (img ? pixelizeImage(img, { size, colors, removeBg }) : null),
@@ -114,7 +129,7 @@ export function PhotoDraw() {
 						) : (
 							<>
 								<ImagePlus className="size-5 text-fg-3" />
-								<span className="font-medium text-[13px] text-fg">{t("photoDrop")}</span>
+								<span className="font-medium text-[13px] text-fg">{t("packPhotoDrop")}</span>
 								<span className="text-[12px] text-fg-3">
 									{error ? t("photoBad") : t("photoSub")}
 								</span>

@@ -1,15 +1,8 @@
 import { cn, SegmentedControl, TunerNumber } from "@pawkit/ui";
 import { Eraser, Eye, Plus, Undo2 } from "lucide-react";
 import * as React from "react";
-import {
-	CUSTOM_COLORS,
-	CUSTOM_MAX,
-	type CustomSprite,
-	customFrom,
-	customRows,
-} from "@/engine/custom";
-import { PRESETS } from "@/engine/model";
-import { type Pose, SPECIES } from "@/engine/sprites";
+import { CUSTOM_COLORS, CUSTOM_MAX, type CustomSprite, customRows } from "@/engine/custom";
+import type { Pose } from "@/engine/sprites";
 import { getConfig, patchConfig, useSlot } from "./config";
 import { useT } from "./i18n";
 
@@ -163,12 +156,6 @@ export function Editor({ cs }: { cs: CustomSprite }) {
 		set({ ...cs, palette: [...cs.palette, "#9aa0a6"] });
 		setInk(i);
 		requestAnimationFrame(() => openPicker(pickers.current[i]));
-	};
-
-	const template = (species: (typeof SPECIES)[number]) => {
-		snapshot();
-		set(customFrom(species, Object.values(PRESETS[species])[0]));
-		setInk(0);
 	};
 
 	return (
@@ -384,20 +371,6 @@ export function Editor({ cs }: { cs: CustomSprite }) {
 					set(resize(cs, w, Math.round(v)));
 				}}
 			/>
-
-			<div className="col-span-2 flex items-center gap-1.5 px-1 text-[11px] text-fg-3">
-				<span className="mr-auto">{t("startFrom")}</span>
-				{SPECIES.map((s) => (
-					<button
-						key={s}
-						type="button"
-						onClick={() => template(s)}
-						className="rounded-md px-1.5 py-0.5 text-fg-2 transition-colors hover:bg-fill hover:text-fg"
-					>
-						{t(s)}
-					</button>
-				))}
-			</div>
 		</>
 	);
 }

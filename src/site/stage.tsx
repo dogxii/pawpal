@@ -39,7 +39,7 @@ export function shuffle() {
 }
 
 type Mood = "sit" | "alert" | "sleep";
-type PreviewPose = "auto" | "sit" | "stand" | "run" | "sleep";
+type PreviewPose = "auto" | "sit" | "run" | "sleep";
 
 /** The big pet. Hover to wake it, click to poke, stroke for hearts, or preview any pose. */
 export function Stage() {
@@ -94,7 +94,7 @@ export function Stage() {
 	}, [mood, preview]);
 
 	React.useEffect(() => {
-		const shouldWag = preview === "stand" || (preview === "auto" && mood === "alert");
+		const shouldWag = preview === "auto" && mood === "alert";
 		if (!shouldWag) return setWag(false);
 		const id = window.setInterval(() => setWag((v) => !v), 170);
 		return () => clearInterval(id);
@@ -117,21 +117,17 @@ export function Stage() {
 			? "sleep"
 			: preview === "sit"
 				? "sit"
-				: preview === "stand"
-					? wag
-						? "standWag"
+				: preview === "run"
+					? stride
+						? "run"
 						: "stand"
-					: preview === "run"
-						? stride
-							? "run"
-							: "stand"
-						: mood === "sleep"
-							? "sleep"
-							: mood === "alert"
-								? wag
-									? "standWag"
-									: "stand"
-								: "sit";
+					: mood === "sleep"
+						? "sleep"
+						: mood === "alert"
+							? wag
+								? "standWag"
+								: "stand"
+							: "sit";
 
 	const isSleeping = pose === "sleep";
 
@@ -182,26 +178,16 @@ export function Stage() {
 				if (mood === "alert") setMood("sit");
 			}}
 		>
-			<div className="absolute top-3 right-3 left-3 flex items-center justify-between gap-2">
-				<SegmentedControl
+			{!config.pack && (
+				<Button
+					variant="ghost"
 					size="sm"
-					aria-label={t("pose")}
-					value={preview}
-					onValueChange={setPreview}
-					options={[
-						{ value: "auto", label: t("poseAuto") },
-						{ value: "sit", label: t("pose_sit") },
-						{ value: "stand", label: t("pose_stand") },
-						{ value: "run", label: t("pose_run") },
-						{ value: "sleep", label: t("pose_sleep") },
-					]}
-				/>
-				{!config.pack && (
-					<Button variant="ghost" size="sm" onClick={shuffle} className="shrink-0 text-fg-2">
-						<Dices /> {t("random")}
-					</Button>
-				)}
-			</div>
+					onClick={shuffle}
+					className="absolute top-3 right-3 text-fg-2"
+				>
+					<Dices /> {t("random")}
+				</Button>
+			)}
 
 			<div className="relative">
 				<button
@@ -269,10 +255,24 @@ export function Stage() {
 				placeholder={t("namePlaceholder")}
 				onChange={(e) => patchConfig({ name: e.target.value })}
 				className={cn(
-					"mt-10 w-56 rounded-lg bg-transparent py-1 text-center font-semibold text-[20px] text-fg tracking-tight outline-none transition-colors placeholder:font-normal placeholder:text-fg-3 hover:bg-fill/60 focus-visible:bg-fill",
+					"mt-9 w-56 rounded-lg bg-transparent py-1 text-center font-semibold text-[20px] text-fg tracking-tight outline-none transition-colors placeholder:font-normal placeholder:text-fg-3 hover:bg-fill/60 focus-visible:bg-fill",
 				)}
 			/>
-			<p className="mt-2 text-center text-[12px] text-fg-3">{t("stageTip")}</p>
+			<div className="mt-4 flex flex-col items-center gap-2.5">
+				<SegmentedControl
+					size="sm"
+					aria-label={t("pose")}
+					value={preview}
+					onValueChange={setPreview}
+					options={[
+						{ value: "auto", label: t("poseAuto") },
+						{ value: "sit", label: t("pose_sit") },
+						{ value: "run", label: t("pose_run") },
+						{ value: "sleep", label: t("pose_sleep") },
+					]}
+				/>
+				<p className="text-center text-[12px] text-fg-3">{t("stageTip")}</p>
+			</div>
 		</div>
 	);
 }

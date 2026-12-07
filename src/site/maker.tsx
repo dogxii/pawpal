@@ -40,23 +40,34 @@ const same = (a: Palette, b: Palette) =>
 	a.eye === b.eye &&
 	a.nose === b.nose;
 
-type Mode = Species | "custom" | "pack";
+type Mode = Species | "custom";
 
 export function Maker() {
 	const t = useT();
 	const lang = useLang();
 	const c = useConfig();
-	const [packTab, setPackTab] = React.useState(Boolean(c.pack));
-	const mode: Mode = c.pack || packTab ? "pack" : c.custom ? "custom" : c.species;
+	const [customKind, setCustomKind] = React.useState<"pixel" | "pack">(c.pack ? "pack" : "pixel");
+	const [showAllGallery, setShowAllGallery] = React.useState(false);
+
+	// Follow external pack loads (e.g. drag-and-drop .pawpal.json or /?src=…).
+	React.useEffect(() => {
+		if (c.pack) setCustomKind("pack");
+	}, [c.pack]);
+
+	const inCustom = Boolean(c.custom || c.pack || customKind === "pack");
+	const mode: Mode = inCustom ? "custom" : c.species;
+	const showPack = inCustom && (Boolean(c.pack) || customKind === "pack");
+
 	const setColor = (k: keyof Palette) => (v: string) =>
 		patchConfig({ palette: { ...c.palette, [k]: v } });
 	const presets = Object.entries(PRESETS[c.species]);
+	const visibleGallery = showAllGallery ? GALLERY : GALLERY.slice(0, 5);
 
 	return (
 		<Tuner
 			title={t("customize")}
 			onReset={() => {
-				setPackTab(false);
+				setCustomKind("pixel");
 				setConfig({ ...DEFAULT_CONFIG, species: c.species, palette: presets[0][1] });
 			}}
 			className="w-full shrink-0 lg:w-[316px]"
@@ -64,20 +75,19 @@ export function Maker() {
 			<SegmentedControl
 				aria-label={t("species")}
 				size="sm"
-				className="w-full [&>button]:flex-1 [&>button]:px-1.5"
+				className="w-full [&>button]:flex-1"
 				value={mode}
 				onValueChange={(v: Mode) => {
-					if (v === "pack") {
-						setPackTab(true);
-						const saved = getSavedPack();
-						if (saved && !c.pack) patchConfig({ pack: saved, custom: null });
-						return;
-					}
-					setPackTab(false);
 					if (v === "custom") {
+						if (customKind === "pack") {
+							const saved = getSavedPack();
+							if (saved) patchConfig({ pack: saved, custom: null });
+							return;
+						}
 						resumeCustom(() => customFrom(c.species, c.palette));
 						return;
 					}
+					setCustomKind("pixel");
 					patchConfig({
 						species: v,
 						palette: Object.values(PRESETS[v])[0],
@@ -90,54 +100,87 @@ export function Maker() {
 					{ value: "cat", label: t("cat") },
 					{ value: "bunny", label: t("bunny") },
 					{ value: "custom", label: t("custom") },
-					{ value: "pack", label: t("pack") },
 				]}
 			/>
-			{mode === "pack" ? (
-				<PackMaker />
-			) : c.custom ? (
+			{inCustom ? (
 				<>
-					<Shelf />
-					<div className="flex gap-1.5">
-						<PhotoDraw />
-						<AiDraw />
-					</div>
-					<div className="space-y-1.5">
-						<p className="px-1.5 text-[11px] text-fg-3">{t("gallery")}</p>
-						<div className="grid grid-cols-5 gap-1.5">
-							{GALLERY.map((item) => {
-								const label = item.name[lang === "zh" ? 0 : 1];
-								const rows = item.sprite.poses.sit;
-								const scale = 32 / Math.max(rows[0].length, rows.length, 16);
-								return (
-									<button
-										key={item.id}
-										type="button"
-										aria-label={label}
-										title={label}
-										onClick={() =>
-											addCustom(item.sprite, { bark: item.bark[lang === "zh" ? 0 : 1] })
-										}
-										className={cn(tile, "aspect-square")}
-									>
-										<Sprite
-											config={{
-												species: "dog",
-												palette: DEFAULT_CONFIG.palette,
-												accessory: "none",
-												custom: item.sprite,
-											}}
-											pose="sit"
-											scale={scale}
-										/>
-									</button>
-								);
-							})}
-						</div>
-					</div>
-					<TunerSection title={t("pixels")}>
-						<Editor cs={c.custom} />
-					</TunerSection>
+					<SegmentedControl
+						aria-label={t("customMode")}
+						size="sm"
+						className="mt-1.5 w-full [&>button]:flex-1"
+						value={showPack ? "pack" : "pixel"}
+						onValueChange={(v: "pixel" | "pack") => {
+							setCustomKind(v);
+							if (v === "pack") {
+								const saved = getSavedPack();
+								if (saved && !c.pack) patchConfig({ pack: saved, custom: null });
+							} else {
+								resumeCustom(() => customFrom(c.species, c.palette));
+							}
+						}}
+						options={[
+							{ value: "pixel", label: t("customPixel") },
+							{ value: "pack", label: t("customPack") },
+						]}
+					/>
+					{showPack ? (
+						<PackMaker />
+					) : c.custom ? (
+						<>
+							<Shelf />
+							<div className="flex gap-1.5">
+								<PhotoDraw />
+								<AiDraw />
+							</div>
+							<div className="space-y-1.5">
+								<div className="flex items-center justify-between px-1.5 text-[11px] text-fg-3">
+									<span>{t("gallery")}</span>
+									{GALLERY.length > 5 && (
+										<button
+											type="button"
+											onClick={() => setShowAllGallery((v) => !v)}
+											className="text-fg-2 transition-colors hover:text-fg"
+										>
+											{showAllGallery ? t("collapse") : `${t("showAll")} (${GALLERY.length})`}
+										</button>
+									)}
+								</div>
+								<div className="grid grid-cols-5 gap-1.5">
+									{visibleGallery.map((item) => {
+										const label = item.name[lang === "zh" ? 0 : 1];
+										const rows = item.sprite.poses.sit;
+										const scale = 32 / Math.max(rows[0].length, rows.length, 16);
+										return (
+											<button
+												key={item.id}
+												type="button"
+												aria-label={label}
+												title={label}
+												onClick={() =>
+													addCustom(item.sprite, { bark: item.bark[lang === "zh" ? 0 : 1] })
+												}
+												className={cn(tile, "aspect-square")}
+											>
+												<Sprite
+													config={{
+														species: "dog",
+														palette: DEFAULT_CONFIG.palette,
+														accessory: "none",
+														custom: item.sprite,
+													}}
+													pose="sit"
+													scale={scale}
+												/>
+											</button>
+										);
+									})}
+								</div>
+							</div>
+							<TunerSection title={t("pixels")}>
+								<Editor cs={c.custom} />
+							</TunerSection>
+						</>
+					) : null}
 				</>
 			) : (
 				<>
@@ -187,37 +230,39 @@ export function Maker() {
 				</>
 			)}
 
-			<TunerSection title={t("behavior")}>
-				<div className="col-span-2 flex h-[52px] flex-col justify-between rounded-[10px] bg-fill px-2.5 py-2">
-					<label htmlFor="pawpal-bark" className="text-fg-3">
-						{t("bark")}
-					</label>
-					<Input
-						id="pawpal-bark"
-						value={c.bark}
-						maxLength={12}
-						placeholder={defaultBark(c, lang)}
-						onChange={(e) => patchConfig({ bark: e.target.value })}
-						className="h-auto rounded-none bg-transparent p-0 font-medium text-[13px] hover:bg-transparent focus-visible:bg-transparent focus-visible:shadow-none"
+			{(!showPack || c.pack) && (
+				<TunerSection title={t("behavior")}>
+					<div className="col-span-2 flex h-[52px] flex-col justify-between rounded-[10px] bg-fill px-2.5 py-2">
+						<label htmlFor="pawpal-bark" className="text-fg-3">
+							{t("bark")}
+						</label>
+						<Input
+							id="pawpal-bark"
+							value={c.bark}
+							maxLength={12}
+							placeholder={defaultBark(c, lang)}
+							onChange={(e) => patchConfig({ bark: e.target.value })}
+							className="h-auto rounded-none bg-transparent p-0 font-medium text-[13px] hover:bg-transparent focus-visible:bg-transparent focus-visible:shadow-none"
+						/>
+					</div>
+					{!c.pack && (
+						<TunerNumber
+							label={t("size")}
+							value={c.size}
+							min={2}
+							max={6}
+							unit="×"
+							onChange={(size) => patchConfig({ size: Math.round(size) })}
+						/>
+					)}
+					<TunerToggle
+						label={t("follow")}
+						value={c.follow}
+						wide={Boolean(c.pack)}
+						onChange={(follow) => patchConfig({ follow })}
 					/>
-				</div>
-				{!c.pack && (
-					<TunerNumber
-						label={t("size")}
-						value={c.size}
-						min={2}
-						max={6}
-						unit="×"
-						onChange={(size) => patchConfig({ size: Math.round(size) })}
-					/>
-				)}
-				<TunerToggle
-					label={t("follow")}
-					value={c.follow}
-					wide={Boolean(c.pack)}
-					onChange={(follow) => patchConfig({ follow })}
-				/>
-			</TunerSection>
+				</TunerSection>
+			)}
 		</Tuner>
 	);
 }
