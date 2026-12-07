@@ -18,9 +18,15 @@ import {
 	PRESETS,
 	spritePaths,
 } from "../src/engine/model";
-import { packFrame, parsePackFile, serializePackFile } from "../src/engine/pack";
+import {
+	packFrame,
+	parsePackFile,
+	posesForFrameCount,
+	serializePackFile,
+} from "../src/engine/pack";
 import { quantizePixels } from "../src/engine/pixelize";
 import { GALLERY } from "../src/site/gallery";
+import { aiImagePrompt } from "../src/site/prompt";
 
 describe("share code encode/decode", () => {
 	test("round-trips built-in pet with unicode name and bark", () => {
@@ -278,5 +284,22 @@ describe("high-res .pawpal.json packs", () => {
 				poses: { sit: 0 },
 			}),
 		).toBeNull();
+	});
+
+	test("posesForFrameCount maps 1/2/4/6 frame sheets and aiImagePrompt formats cleanly", () => {
+		expect(posesForFrameCount(1)).toEqual({ sit: 0 });
+		expect(posesForFrameCount(4)).toEqual({ sit: 0, stand: 1, run: 2, sleep: 3 });
+		expect(posesForFrameCount(6)).toEqual({
+			sit: 0,
+			sitBlink: 1,
+			stand: 2,
+			standWag: 3,
+			run: 4,
+			sleep: 5,
+		});
+		const prompt = aiImagePrompt("a red fox", { size: 64, style: "pixel" });
+		expect(prompt).toContain("a red fox");
+		expect(prompt).toContain("64×64");
+		expect(prompt).toContain("#FFFFFF");
 	});
 });

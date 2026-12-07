@@ -28,3 +28,31 @@ Rules:
 
 Format spec: https://pet.dogxi.me/pet-format.md`;
 }
+
+/** Image-generation prompt for ChatGPT / Gemini / Midjourney to draw a 4-frame sprite sheet. */
+export function aiImagePrompt(
+	description: string,
+	opts: { size?: number; style?: "pixel" | "chibi" } = {},
+) {
+	const who = description.trim() || "a cute small animal character";
+	const size = opts.size ?? 64;
+	const style =
+		opts.style === "chibi"
+			? "Clean cute chibi 2D game sprite illustration with crisp dark outlines and flat colors."
+			: `Crisp retro pixel-art game sprite (${size}×${size} pixel look per frame), clean dark outline, cohesive limited palette, sharp pixel edges without blur.`;
+	return `Create a horizontal 4-frame 2D desktop pet sprite sheet of: ${who}
+
+Layout & background:
+- Exact 4:1 wide horizontal strip divided into 4 equal square columns side by side.
+- Pure flat solid white (#FFFFFF) background ONLY. No grid lines, no dividing borders, no text, no labels, no floor shadow.
+
+4 poses from left to right (same character, same scale, same colors, facing RIGHT, feet aligned near the bottom of each column):
+1. Sitting calmly, facing right.
+2. Standing alert on its feet, facing right.
+3. Mid-stride running, facing right.
+4. Lying down or curled up asleep, eyes closed, facing right.
+
+Style:
+- ${style}
+- Clear silhouette, big expressive head, readable at 64px.`;
+}

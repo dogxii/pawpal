@@ -16,7 +16,7 @@ const toHex = ([r, g, b]: RGB) =>
 		.join("")}`;
 
 /** Flood-fill transparent from image borders when the corners share a solid background color. */
-function stripBorderBg(
+export function stripBorderBg(
 	rgba: Uint8ClampedArray,
 	w: number,
 	h: number,
@@ -78,8 +78,8 @@ function stripBorderBg(
 	}
 }
 
-/** Deterministic RGB k-means quantization for a small pixel grid (up to 8 colors). */
-function quantizeColors(pixels: RGB[], k: number): RGB[] {
+/** Deterministic RGB k-means quantization for a small pixel grid. */
+export function quantizeColors(pixels: RGB[], k: number): RGB[] {
 	if (!pixels.length) return [];
 	const unique = new Map<string, { rgb: RGB; count: number }>();
 	for (const p of pixels) {
