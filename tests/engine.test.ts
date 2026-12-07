@@ -18,6 +18,7 @@ import {
 	PRESETS,
 	spritePaths,
 } from "../src/engine/model";
+import { packFrame, parsePackFile, serializePackFile } from "../src/engine/pack";
 import { quantizePixels } from "../src/engine/pixelize";
 import { GALLERY } from "../src/site/gallery";
 
@@ -32,6 +33,7 @@ describe("share code encode/decode", () => {
 			follow: true,
 			size: 5,
 			custom: null,
+			pack: null,
 		};
 		const decoded = decodeConfig(encodeConfig(cfg));
 		expect(decoded).toEqual(cfg);
@@ -108,14 +110,41 @@ Hope you like it!`;
 
 describe("gallery & local image-to-pixel converter", () => {
 	test("every gallery character is valid, has a marked eye, and round-trips through share codes", () => {
-		expect(GALLERY.length).toBeGreaterThanOrEqual(10);
+		expect(GALLERY.length).toBeGreaterThanOrEqual(11);
 		for (const item of GALLERY) {
 			expect(item.sprite.eye).toBeDefined();
-			expect(item.sprite.palette.length).toBeLessThanOrEqual(8);
+			expect(item.sprite.palette.length).toBeLessThanOrEqual(12);
 			const code = encodeConfig({ ...DEFAULT_CONFIG, custom: item.sprite });
 			const decoded = decodeConfig(code);
 			expect(decoded?.custom?.poses.sit).toEqual(item.sprite.poses.sit);
 		}
+	});
+
+	test("supports up to 24×24 grid and 12 colors (a–l) in custom sprites", () => {
+		const palette = [
+			"#111111",
+			"#222222",
+			"#333333",
+			"#444444",
+			"#555555",
+			"#666666",
+			"#777777",
+			"#888888",
+			"#999999",
+			"#aaaaaa",
+			"#bbbbbb",
+			"#cccccc",
+		];
+		const row = "abcdefghijklabcdefghijkl";
+		const sit = Array.from({ length: 24 }, () => row);
+		const cs = parseCustom(JSON.stringify({ palette, eye: "l", sit }));
+		if (!cs) throw new Error("expected 24x24 12-color sprite");
+		expect(cs.palette).toHaveLength(12);
+		expect(cs.eye).toBe(11);
+		expect(cs.poses.sit).toHaveLength(24);
+		expect(cs.poses.sit[0]).toHaveLength(24);
+		const decoded = decodeCustom(encodeCustom(cs));
+		expect(decoded?.poses.sit).toEqual(cs.poses.sit);
 	});
 
 	test("quantizePixels strips solid border background, crops tightly, and respects color limit", () => {
@@ -183,5 +212,71 @@ describe("SVG badge, OG PNG, and crawler middleware", () => {
 		const html = await res.text();
 		expect(html).toContain("&lt;Dog &amp; &quot;Cat&quot;&gt; · PawPal");
 		expect(html).toContain(`/og?p=${encodeURIComponent(code)}`);
+	});
+});
+
+describe("high-res .pawpal.json packs", () => {
+	const PNG_1X1 =
+		"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+	test("parses, serializes, and round-trips a 64×64 pack file with pose fallbacks", () => {
+		const parsed = parsePackFile({
+			version: 1,
+			name: "Luna",
+			bark: "Meow",
+			follow: true,
+			displayWidth: 72,
+			pixelated: false,
+			frameWidth: 128,
+			frameHeight: 128,
+			sheet: PNG_1X1,
+			poses: { sit: 0, sitBlink: 1, stand: 2, run: 3 },
+		});
+		if (!parsed) throw new Error("expected valid pack");
+		expect(parsed.pack.frames).toBe(4);
+		expect(parsed.pack.displayWidth).toBe(72);
+		expect(parsed.pack.pixelated).toBe(false);
+		expect(packFrame(parsed.pack, "sit", false)).toBe(0);
+		expect(packFrame(parsed.pack, "sit", true)).toBe(1);
+		expect(packFrame(parsed.pack, "standWag", false)).toBe(2);
+		expect(packFrame(parsed.pack, "sleep", false)).toBe(1);
+
+		const serialized = serializePackFile(parsed);
+		const again = parsePackFile(JSON.parse(serialized));
+		expect(again).toEqual(parsed);
+	});
+
+	test("resolves relative sheet paths against baseUrl and blocks unsafe URLs", () => {
+		const rel = parsePackFile(
+			{
+				version: 1,
+				frameWidth: 64,
+				frameHeight: 64,
+				sheet: "./luna-sheet.png",
+				poses: { sit: 0 },
+			},
+			"https://example.com/pets/luna.pawpal.json",
+		);
+		expect(rel?.pack.sheet).toBe("https://example.com/pets/luna-sheet.png");
+
+		expect(
+			parsePackFile({
+				version: 1,
+				frameWidth: 64,
+				frameHeight: 64,
+				sheet: "javascript:alert(1)",
+				poses: { sit: 0 },
+			}),
+		).toBeNull();
+
+		expect(
+			parsePackFile({
+				version: 1,
+				frameWidth: 64,
+				frameHeight: 64,
+				sheet: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=",
+				poses: { sit: 0 },
+			}),
+		).toBeNull();
 	});
 });
